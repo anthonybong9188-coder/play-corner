@@ -122,6 +122,10 @@ module.exports = [
   { id: 'SK11', games: ['sky'], file: 'sky/index.html', what: 'never levels up', find: 'var lv = 1 + Math.floor(score / PER_LEVEL);', repl: 'var lv = 1;' },
   { id: 'SK12', games: ['portal'], file: 'sw.js', what: 'Sky Hero not saved for offline', find: "  './sky/',\n", repl: '' },
 
+  // ---- Full screen
+  { id: 'FS1', games: ['portal'], file: 'assets/fullscreen.js', what: "full screen not remembered across pages", find: "if (isFull()) { set(false); leave(); } else { set(true); enter(); }", repl: "if (isFull()) { set(false); leave(); } else { enter(); }" },
+  { id: 'FS2', games: ['portal'], file: 'assets/fullscreen.js', what: "switching off is not remembered", find: "if (isFull()) { set(false); leave(); }", repl: "if (isFull()) { leave(); }" },
+  { id: 'FS3', games: ['portal'], file: 'assets/fullscreen.js', what: "button label never changes", find: "btn.innerHTML = (on ? ICON_OUT : ICON_IN) + '<span>' + (on ? 'Exit' : 'Full screen') + '</span>';", repl: "btn.innerHTML = ICON_IN + '<span>Full screen</span>';" },
   // ---- portal / offline
   { id: 'S1', games: ['portal'], file: 'sw.js', what: 'offline ignores ?lang=zh pages', find: 'caches.match(req, { ignoreSearch: true })', repl: 'caches.match(req)' },
   { id: 'S3', games: ['portal'], file: 'index.html', what: 'a tile links to a missing page', find: 'href="zh-say/"', repl: 'href="zh-speak/"' }

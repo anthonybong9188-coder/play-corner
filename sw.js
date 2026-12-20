@@ -1,7 +1,7 @@
 // Play Corner offline support.
 // Pages: network first (so new deploys show up straight away), cache as fallback when offline.
 // Everything else: serve from cache, refresh in the background.
-var CACHE = 'play-corner-v18';
+var CACHE = 'play-corner-v19';
 var CORE = [
   './',
   './index.html',
@@ -73,6 +73,7 @@ var CORE = [
   './balloon/index.html',
   './assets/app.css',
   './assets/sw-register.js',
+  './assets/fullscreen.js',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './manifest.webmanifest'

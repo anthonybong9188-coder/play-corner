@@ -743,6 +743,32 @@ module.exports = [
     h.assert((await S(() => __sky.score)) === 13, 'a big plane gives 3 points');
   }},
 
+  { game: 'portal', name: 'full screen button: on, stays on across pages (first tap), off again', fn: async (page, h) => {
+    await page.goto(h.base);
+    const btn = page.locator('#fsBtn');
+    h.assert(await btn.isVisible(), 'full screen button shown at the top');
+    const box = await btn.boundingBox(), brand = await page.locator('.brand-name').boundingBox();
+    h.assert(box.x > brand.x + brand.width && box.x + box.width > 300, 'button sits at the right, beside Play Corner');
+    const full = () => page.evaluate(() => !!document.fullscreenElement);
+    await btn.click();
+    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
+    await page.waitForFunction(() => /Exit/.test(document.getElementById('fsBtn').textContent), null, { timeout: 3000 }).catch(() => {});
+    h.assert(/Exit/.test(await btn.textContent()), 'button changes to Exit');
+    await page.goto(h.base + 'match/');
+    h.assert(!(await full()), 'a new page starts outside full screen');
+    await page.mouse.click(200, 400);
+    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
+    await page.goto(h.base);
+    await page.click('.intro h1');
+    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
+    await btn.click();
+    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 });
+    await page.waitForFunction(() => /Full screen/.test(document.getElementById('fsBtn').textContent), null, { timeout: 3000 }).catch(() => {});
+    h.assert(/Full screen/.test(await btn.textContent()), 'button back to Full screen: ' + (await btn.textContent()));
+    await page.goto(h.base + 'match/');
+    await page.mouse.click(200, 400); await h.sleep(500);
+    h.assert(!(await full()), 'after switching off, taps do not go full screen');
+  }},
   { game: 'portal', name: 'every tile opens a working page; Mandarin modes work offline', sw: true, timeout: 60000, fn: async (page, h) => {
     await page.goto(h.base);
     const hrefs = await page.$$eval('a.tile', (as) => as.map((a) => a.getAttribute('href')));

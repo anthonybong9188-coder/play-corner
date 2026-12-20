@@ -17,6 +17,11 @@
   .brand { display: flex; align-items: center; gap: 12px; padding-top: 8px; }
   .brand-mark { width: 48px; height: 48px; border-radius: 16px; background: var(--sky); display: flex; align-items: center; justify-content: center; }
   .brand-name { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; }
+  .fs-btn { appearance: none; border: 0; cursor: pointer; margin-left: auto; min-height: 44px; padding: 0 14px 0 10px; border-radius: 22px;
+    background: var(--card); box-shadow: 0 3px 0 var(--card-shadow); color: var(--ink); font-weight: 800; font-size: 14px;
+    display: flex; align-items: center; gap: 6px; }
+  .fs-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--card-shadow); }
+  .fs-btn[hidden] { display: none; }
   .intro h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1.05; }
   .intro p { margin: 4px 0 0; font-size: 17px; font-weight: 700; color: var(--ink-2); }
 
@@ -71,6 +76,7 @@
       <svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,8 61,38 94,38 67,57 77,89 50,70 23,89 33,57 6,38 39,38" fill="#fff"/></svg>
     </div>
     <div class="brand-name">Play Corner</div>
+    <button class="fs-btn" type="button" id="fsBtn" aria-label="Full screen" aria-pressed="false"></button>
   </div>
 
   <div class="intro">
@@ -264,6 +270,7 @@
       pl('#4A8BFF', '#1F4FB8', false, 60) + '</div>';
   })();
 </script>
+<script src="assets/fullscreen.js"></script>
 <script src="assets/sw-register.js"></script>
 </body>
 </html>
