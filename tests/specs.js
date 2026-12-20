@@ -743,31 +743,60 @@ module.exports = [
     h.assert((await S(() => __sky.score)) === 13, 'a big plane gives 3 points');
   }},
 
-  { game: 'portal', name: 'full screen button: on, stays on across pages (first tap), off again', fn: async (page, h) => {
+  { game: 'portal', name: 'full screen stays on: games open inside the main page, no exit button, hold title to switch off', timeout: 60000, fn: async (page, h) => {
     await page.goto(h.base);
     const btn = page.locator('#fsBtn');
+    const full = () => page.evaluate(() => !!document.fullscreenElement);
     h.assert(await btn.isVisible(), 'full screen button shown at the top');
     const box = await btn.boundingBox(), brand = await page.locator('.brand-name').boundingBox();
     h.assert(box.x > brand.x + brand.width && box.x + box.width > 300, 'button sits at the right, beside Play Corner');
-    const full = () => page.evaluate(() => !!document.fullscreenElement);
     await btn.click();
-    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
-    await page.waitForFunction(() => /Exit/.test(document.getElementById('fsBtn').textContent), null, { timeout: 3000 }).catch(() => {});
-    h.assert(/Exit/.test(await btn.textContent()), 'button changes to Exit');
-    await page.goto(h.base + 'match/');
-    h.assert(!(await full()), 'a new page starts outside full screen');
-    await page.mouse.click(200, 400);
-    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
-    await page.goto(h.base);
+    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 }).catch(() => { throw new Error('step 1: ' + '() => !!document.fullscreenElement'); });
+    await page.waitForFunction(() => document.getElementById('fsBtn').hidden, null, { timeout: 3000 }).catch(() => { throw new Error('step 2: ' + "() => document.getElementById('fsBtn').hidden"); });
+    h.assert(await btn.isHidden(), 'no button to leave full screen while it is on');
+    const url0 = page.url();
+    // open a game: it loads inside the main page, full screen stays
+    await page.click('a.tile[href="match/"]');
+    await page.waitForSelector('#gameFrame:not([hidden])', { timeout: 3000 });
+    const game = page.frameLocator('#gameFrame iframe');
+    await game.locator('.card').first().waitFor({ timeout: 5000 });
+    h.assert(await full(), 'still full screen inside a game');
+    h.assert(page.url().split('#')[0] === url0.split('#')[0], 'the page itself did not change');
+    // the game's back arrow returns to the list, still full screen
+    await game.locator('a[href="../"]').first().click();
+    await page.waitForSelector('#gameFrame', { state: 'hidden', timeout: 3000 });
+    h.assert(await full(), 'still full screen back on the list');
+    // the phone's back gesture also closes the game
+    await page.click('a.tile[href="maths/"]');
+    await page.waitForSelector('#gameFrame:not([hidden])', { timeout: 3000 });
+    await game.locator('#go').first().waitFor({ timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => history.back());
+    await page.waitForSelector('#gameFrame', { state: 'hidden', timeout: 3000 });
+    // if full screen is lost anyway, the next tap (even inside a game) brings it back
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => { throw new Error('step 3: ' + '() => !document.fullscreenElement'); });
     await page.click('.intro h1');
-    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 });
-    await btn.click();
-    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 });
-    await page.waitForFunction(() => /Full screen/.test(document.getElementById('fsBtn').textContent), null, { timeout: 3000 }).catch(() => {});
-    h.assert(/Full screen/.test(await btn.textContent()), 'button back to Full screen: ' + (await btn.textContent()));
-    await page.goto(h.base + 'match/');
-    await page.mouse.click(200, 400); await h.sleep(500);
+    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 }).catch(() => { throw new Error('step 4: ' + '() => !!document.fullscreenElement'); });
+    await page.click('a.tile[href="sky/"]');
+    await page.waitForSelector('#gameFrame:not([hidden])', { timeout: 3000 });
+    await page.frameLocator('#gameFrame iframe').locator('#go').waitFor({ timeout: 5000 });
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => { throw new Error('step 5: ' + '() => !document.fullscreenElement'); });
+    await page.frameLocator('#gameFrame iframe').locator('#go').click();
+    await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 3000 }).catch(() => { throw new Error('step 6: ' + '() => !!document.fullscreenElement'); });
+    await page.evaluate(() => PCFrame.close());
+    // a short press on the title does nothing; holding it 3 s switches full screen off
+    await page.locator('.brand-name').scrollIntoViewIfNeeded(); await h.sleep(300);
+    const t = await page.locator('.brand-name').boundingBox();
+    await page.mouse.move(t.x + 20, t.y + 10); await page.mouse.down(); await h.sleep(800); await page.mouse.up();
+    h.assert(await full(), 'a short press keeps full screen');
+    await page.mouse.down(); await h.sleep(3300); await page.mouse.up();
+    await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => { throw new Error('step 7: ' + '() => !document.fullscreenElement'); });
+    await page.waitForFunction(() => !document.getElementById('fsBtn').hidden, null, { timeout: 3000 }).catch(() => { throw new Error('step 8: ' + "() => !document.getElementById('fsBtn').hidden"); });
+    await page.click('.intro h1'); await h.sleep(500);
     h.assert(!(await full()), 'after switching off, taps do not go full screen');
+    await page.click('a.tile[href="match/"]');
+    await page.waitForURL(/match\/$/, { timeout: 3000 });
   }},
   { game: 'portal', name: 'every tile opens a working page; Mandarin modes work offline', sw: true, timeout: 60000, fn: async (page, h) => {
     await page.goto(h.base);

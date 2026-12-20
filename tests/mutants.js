@@ -123,9 +123,14 @@ module.exports = [
   { id: 'SK12', games: ['portal'], file: 'sw.js', what: 'Sky Hero not saved for offline', find: "  './sky/',\n", repl: '' },
 
   // ---- Full screen
-  { id: 'FS1', games: ['portal'], file: 'assets/fullscreen.js', what: "full screen not remembered across pages", find: "if (isFull()) { set(false); leave(); } else { set(true); enter(); }", repl: "if (isFull()) { set(false); leave(); } else { enter(); }" },
-  { id: 'FS2', games: ['portal'], file: 'assets/fullscreen.js', what: "switching off is not remembered", find: "if (isFull()) { set(false); leave(); }", repl: "if (isFull()) { leave(); }" },
-  { id: 'FS3', games: ['portal'], file: 'assets/fullscreen.js', what: "button label never changes", find: "btn.innerHTML = (on ? ICON_OUT : ICON_IN) + '<span>' + (on ? 'Exit' : 'Full screen') + '</span>';", repl: "btn.innerHTML = ICON_IN + '<span>Full screen</span>';" },
+  { id: 'FS1', games: ['portal'], file: 'assets/fullscreen.js', what: "full screen not remembered", find: "btn.addEventListener('click', function () { set(true); enter(); });", repl: "btn.addEventListener('click', function () { enter(); });" },
+  { id: 'FS2', games: ['portal'], file: 'assets/fullscreen.js', what: "games open as a new page (full screen drops)", find: "      ev.preventDefault();\n      window.PCFrame.open(href);", repl: "      return;" },
+  { id: 'FS3', games: ['portal'], file: 'assets/fullscreen.js', what: "exit button still shown in full screen", find: "btn.hidden = !supported || installedFull || isFull();", repl: "btn.hidden = !supported || installedFull;" },
+  { id: 'FS4', games: ['portal'], file: 'assets/fullscreen.js', what: "game back arrow loads the list inside the frame", find: "      ev.preventDefault();\n      top.PCFrame.close();", repl: "      return;" },
+  { id: 'FS5', games: ['portal'], file: 'assets/fullscreen.js', what: "taps inside a game don't bring full screen back", find: "try { top.PCFS && top.PCFS.tap(); } catch (e) {}", repl: "" },
+  { id: 'FS6', games: ['portal'], file: 'assets/fullscreen.js', what: "a short press on the title switches full screen off", find: "        }, 3000);", repl: "        }, 300);" },
+  { id: 'FS7', games: ['portal'], file: 'assets/fullscreen.js', what: "back gesture does not close the game", find: "window.addEventListener('popstate', function () { window.PCFrame.close(true); });", repl: "" },
+  { id: 'FS8', games: ['portal'], file: 'index.html', what: 'full screen helper missing from the main page', find: '<script src="assets/fullscreen.js"></script>', repl: '' },
   // ---- portal / offline
   { id: 'S1', games: ['portal'], file: 'sw.js', what: 'offline ignores ?lang=zh pages', find: 'caches.match(req, { ignoreSearch: true })', repl: 'caches.match(req)' },
   { id: 'S3', games: ['portal'], file: 'index.html', what: 'a tile links to a missing page', find: 'href="zh-say/"', repl: 'href="zh-speak/"' }
