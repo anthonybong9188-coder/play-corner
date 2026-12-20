@@ -15,7 +15,8 @@
 <style>
   .screen { height: 100dvh; min-height: 0; }
   .ask { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 20px; padding: 10px 12px; }
-  .ask-text { flex: 1; min-width: 0; font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.15; }
+  .ask-text { flex: 1; min-width: 0; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.15; }
+  .ask-text b { font-size: 30px; }
   .ask-text b { color: var(--go-shadow); }
   .round { font-size: 13px; font-weight: 800; color: var(--ink-2); text-align: right; white-space: nowrap; }
 
@@ -33,10 +34,22 @@
   .item { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 8px; }
   .item .pic { width: 92px; height: 92px; background: #fff; border-radius: 20px; box-shadow: 0 4px 0 #EED6AE; display: flex; align-items: center; justify-content: center; }
   .item .pic svg { width: 76px; height: 76px; }
-  .tag { position: relative; background: var(--go); color: #fff; font-family: var(--display); font-weight: 800; font-size: 22px;
-    padding: 2px 14px 2px 22px; border-radius: 10px; display: flex; align-items: center; gap: 6px; }
+  .tag { position: relative; background: var(--go); color: #fff; font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1.1;
+    padding: 2px 16px 2px 24px; border-radius: 10px; display: flex; align-items: center; gap: 6px; }
   .tag::before { content: ''; position: absolute; left: 7px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #FFF3DC; }
-  .tag .mini { width: 20px; height: 20px; }
+  .items { display: flex; align-items: center; gap: 6px; }
+  .items.two .pic { width: 70px; height: 70px; }
+  .items.two .pic svg { width: 56px; height: 56px; }
+  .items.two .tag { font-size: 28px; }
+  .plus { font-family: var(--display); font-weight: 800; font-size: 40px; color: var(--go); margin-bottom: 40px; }
+  .paid { display: flex; align-items: center; gap: 6px; font-family: var(--display); font-weight: 800; font-size: 24px; color: var(--ink); padding-right: 8px; border-right: 3px dashed #CFDCEA; }
+  .paid svg { width: 64px; height: 36px; }
+  .money { appearance: none; border: 0; padding: 0; cursor: pointer; background: transparent; flex-shrink: 0; }
+  .money svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .money.in { animation: drop .25s cubic-bezier(.3,.7,.3,1.4); }
+  .stack { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--display); font-weight: 800; font-size: 15px; color: var(--ink-2); }
+  .purse-money { transform: scale(1.5); margin: 10px 12px 12px; }
+  .purse-money:active { transform: scale(1.35); }
 
   .counter { background: #C68A55; border-top: 8px solid #A86F3E; padding: 10px 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .dish { width: 100%; min-height: 86px; background: #FFFFFF; border-radius: 44px; box-shadow: inset 0 -6px 0 #E3EDF7;
@@ -54,7 +67,7 @@
 
   .purse { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 20px; padding: 8px 12px; }
   .purse-label { font-weight: 800; font-size: 13px; color: var(--ink-2); width: 44px; line-height: 1.1; }
-  .coins { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; justify-items: center; }
+  .coins { flex: 1; display: flex; justify-content: space-around; align-items: center; }
   .coins .coin { width: 46px; height: 46px; border-radius: 23px; }
   .coins .coin.gone { visibility: hidden; }
 
@@ -77,6 +90,8 @@
     </button>
   </div>
 
+  <div class="chips" id="levels"></div>
+
   <div class="ask">
     <button class="speak-btn" type="button" id="speak" aria-label="Hear it again">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1D2B4F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1D2B4F"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
@@ -90,10 +105,7 @@
     <div class="bubble" id="bubble"></div>
     <div class="front">
       <div class="customer" id="customer" role="img"></div>
-      <div class="item">
-        <div class="pic" id="itemPic"></div>
-        <div class="tag" id="tag"></div>
-      </div>
+      <div class="items" id="items"></div>
     </div>
     <div class="counter">
       <div class="dish-label" id="dishLabel">Put the coins here</div>
@@ -102,7 +114,7 @@
   </div>
 
   <div class="purse">
-    <div class="purse-label">Your coins</div>
+    <div class="purse-label">Your money</div>
     <div class="coins" id="coins"></div>
   </div>
 </main>
@@ -112,8 +124,13 @@
 <script src="../assets/zh.js"></script>
 <script>
 (function () {
-  var COIN = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F5B800" stroke="#C48F00" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="none" stroke="#FFD43B" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="17" fill="#8B6A00">1</text></svg>';
-  var BIG5 = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#C9D1DC" stroke="#8A97B1" stroke-width="3"/><text x="20" y="27" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="#1D2B4F">5</text></svg>';
+  // ---------- money ----------
+  var MONEY = {
+    1: { w: 40, h: 40, svg: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#F5B800" stroke="#C48F00" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="none" stroke="#FFD43B" stroke-width="2"/><text x="20" y="26" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="17" fill="#8B6A00">1</text></svg>' },
+    5: { w: 46, h: 46, svg: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#D5DCE6" stroke="#7F8CA6" stroke-width="3"/><circle cx="20" cy="20" r="13" fill="none" stroke="#F2F5F9" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="#1D2B4F">5</text></svg>' },
+    10: { w: 64, h: 36, svg: '<svg viewBox="0 0 64 36" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="33" rx="5" fill="#5FD394" stroke="#22804F" stroke-width="3"/><circle cx="32" cy="18" r="10" fill="#BFF0D5"/><text x="32" y="24" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="17" fill="#14532D">10</text><text x="10" y="13" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="8" fill="#14532D">10</text></svg>' },
+    20: { w: 64, h: 36, svg: '<svg viewBox="0 0 64 36" aria-hidden="true"><rect x="1.5" y="1.5" width="61" height="33" rx="5" fill="#8FB8FF" stroke="#2F6FED" stroke-width="3"/><circle cx="32" cy="18" r="10" fill="#DCE8FF"/><text x="32" y="24" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="17" fill="#1F3E8A">20</text></svg>' }
+  };
   var V = PC.zhVocab;
   var ITEMS = [
     { pic: function () { return V.fruits.items[0].pic(); }, a: 'an apple' },
@@ -127,22 +144,43 @@
     { pic: function () { return PC.food('corn'); }, a: 'some corn' }
   ];
   var NAMES = { bunny: 'Bunny', cat: 'Kitty', dog: 'Doggy', monkey: 'Monkey', frog: 'Froggy', chick: 'Chick' };
-  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-  var PURSE = 10;
+  // Levels: each one a bit bigger. 8 happy customers moves you up a level.
+  var LEVELS = [
+    { id: 'to10', label: 'To 10', money: [1, 5] },
+    { id: 'to20', label: 'To 20', money: [1, 5, 10] },
+    { id: 'to50', label: 'To 50', money: [1, 5, 10] },
+    { id: 'change', label: 'Change', money: [1, 5] }
+  ];
+  var PER_LEVEL = 8;
 
   var $ = function (id) { return document.getElementById(id); };
   var dish = $('dish'), coinsEl = $('coins'), customer = $('customer'), bubble = $('bubble');
+  var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
 
-  // mode: 'slots' (pay, with spaces to fill) · 'pay' (pay, no help) · 'change' (customer paid 5, give the change)
-  var round, who, item, price, need, mode, placed, busy, lastWho, checkTimer, heard = false;
+  // kind: 'one' (one thing) · 'two' (two things, add them up) · 'change' (customer paid, give change)
+  var level = 0, inLevel = 0, round, who, items, prices, price, paid, need, kind, slots, placed, busy, lastWho, lastNeed, checkTimer, heard = false;
+  try { var sv = parseInt(localStorage.getItem('pc-shop-level'), 10); if (sv >= 0 && sv < LEVELS.length) level = sv; } catch (e) {}
 
+  var total = function () { return placed.reduce(function (a, b) { return a + b; }, 0); };
   function say(t) { PC.sfx.say(t); }
-  function plural(n) { return n === 1 ? 'coin' : 'coins'; }
   function setMood(m) { customer.innerHTML = PC.animal(who, m); }
+  function and(list) { return list.length === 2 ? list[0].a + ' and ' + list[1].a : list[0].a; }
 
   function sentence() {
-    if (mode === 'change') return NAMES[who] + ' paid 5 coins. It costs ' + price + '. Give back ' + NAMES[who] + "'s change!";
-    return NAMES[who] + ' wants ' + item.a + '. It costs ' + price + ' ' + plural(price) + '!';
+    if (kind === 'change') return NAMES[who] + ' paid ' + paid + '. It costs ' + price + '. Give back the change!';
+    if (kind === 'two') return NAMES[who] + ' wants ' + and(items) + '. ' + prices[0] + ' and ' + prices[1] + '. How much altogether?';
+    return NAMES[who] + ' wants ' + and(items) + '. It costs ' + price + '!';
+  }
+
+  function pickRound() {
+    var L = LEVELS[level].id;
+    kind = 'one'; slots = false; paid = 0;
+    if (L === 'to10') { prices = [rnd(3, 10)]; slots = inLevel < 3; }
+    else if (L === 'to20') { if (Math.random() < .35) { kind = 'two'; prices = [rnd(3, 10), rnd(3, 10)]; } else prices = [rnd(8, 20)]; }
+    else if (L === 'to50') { if (Math.random() < .35) { kind = 'two'; prices = [rnd(5, 25), rnd(5, 25)]; } else prices = [rnd(15, 50)]; }
+    else { kind = 'change'; paid = Math.random() < .5 ? 10 : 20; prices = [paid === 10 ? rnd(1, 9) : rnd(11, 19)]; }
+    price = prices.reduce(function (a, b) { return a + b; }, 0);
+    need = kind === 'change' ? paid - price : price;
   }
 
   function newRound() {
@@ -151,76 +189,87 @@
     clearTimeout(checkTimer);
     var ks = PC.ANIMALS.filter(function (k) { return k !== lastWho; });
     who = lastWho = ks[Math.floor(Math.random() * ks.length)];
-    item = ITEMS[Math.floor(Math.random() * ITEMS.length)];
-    if (round <= 3) { mode = 'slots'; price = 1 + Math.floor(Math.random() * 5); need = price; }
-    else if (round <= 6) { mode = 'pay'; price = 2 + Math.floor(Math.random() * 7); need = price; }
-    else { mode = 'change'; price = 1 + Math.floor(Math.random() * 4); need = 5 - price; }
-    placed = 0;
+    var tries = 0; do { pickRound(); } while (need === lastNeed && ++tries < 10);
+    lastNeed = need;
+    items = []; var pool = ITEMS.slice();
+    for (var k = 0; k < prices.length; k++) items.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    placed = [];
     bubble.classList.remove('show');
     customer.classList.remove('bounce', 'shake');
     setMood('idle');
     customer.setAttribute('aria-label', NAMES[who]);
-    $('itemPic').innerHTML = item.pic();
-    $('tag').innerHTML = price + ' <span class="mini">' + COIN + '</span>';
-    $('round').textContent = 'Customer ' + round;
-    $('askText').innerHTML = mode === 'change'
-      ? NAMES[who] + ' paid <b>5</b>. It costs <b>' + price + '</b>. Give the change!'
-      : NAMES[who] + ' wants ' + item.a + '. It costs <b>' + price + '</b>!';
-    $('dishLabel').textContent = mode === 'change' ? 'Change for ' + NAMES[who] : 'Put the coins here';
-    renderDish();
-    renderPurse();
+    $('items').className = 'items' + (kind === 'two' ? ' two' : '');
+    $('items').innerHTML = items.map(function (it, n) {
+      return '<div class="item"><div class="pic">' + it.pic() + '</div><div class="tag">' + prices[n] + '</div></div>';
+    }).join(kind === 'two' ? '<div class="plus">+</div>' : '');
+    $('round').textContent = (inLevel + 1) + ' / ' + PER_LEVEL;
+    $('askText').innerHTML = kind === 'change'
+      ? NAMES[who] + ' paid <b>' + paid + '</b>. It costs <b>' + price + '</b>. Give the change!'
+      : kind === 'two'
+        ? '<b>' + prices[0] + '</b> + <b>' + prices[1] + '</b> = <b>?</b>'
+        : NAMES[who] + ' wants ' + items[0].a + '. It costs <b>' + price + '</b>!';
+    $('dishLabel').textContent = kind === 'change' ? 'Change for ' + NAMES[who] : 'Put the money here';
+    renderLevels(); renderDish(); renderPurse();
     if (heard) say(sentence());
   }
 
+  function moneyBtn(v, cls, extra) {
+    var m = MONEY[v];
+    return '<button type="button" class="money ' + (cls || '') + '" data-v="' + v + '" style="width:' + m.w + 'px;height:' + m.h + 'px"' + (extra || '') + '>' + m.svg + '</button>';
+  }
   function renderDish() {
-    var html = '<div class="count" id="count">' + placed + '</div>';
-    if (mode === 'change') {
-      html += '<div class="slot priced" title="paid with a 5">' + BIG5 + '</div>';
-      for (var i = 0; i < price; i++) html += '<div class="slot priced">' + item.pic() + '</div>';
-    }
-    for (var c = 0; c < placed; c++) html += '<button type="button" class="coin" data-i="' + c + '" aria-label="Take this coin back">' + COIN + '</button>';
-    if (mode !== 'pay') for (var s = placed; s < need; s++) html += '<div class="slot"></div>';
+    var html = '<div class="count" id="count">' + total() + '</div>';
+    if (kind === 'change') html += '<div class="paid">' + MONEY[paid].svg + '<span>− ' + price + '</span></div>';
+    placed.forEach(function (v, i) { html += moneyBtn(v, 'in-dish', ' data-i="' + i + '" aria-label="Take back ' + v + '"'); });
+    if (slots) for (var s = placed.length; s < need; s++) html += '<div class="slot"></div>';
     dish.innerHTML = html;
-    dish.setAttribute('aria-label', 'Dish with ' + placed + ' ' + plural(placed));
-    [].forEach.call(dish.querySelectorAll('.coin'), function (b) { b.addEventListener('click', takeBack); });
+    dish.setAttribute('aria-label', 'Dish with ' + total());
+    [].forEach.call(dish.querySelectorAll('.money'), function (b) { b.addEventListener('click', takeBack); });
   }
-
   function renderPurse() {
-    var html = '';
-    for (var i = 0; i < PURSE; i++) html += '<button type="button" class="coin' + (i < PURSE - placed ? '' : ' gone') + '" aria-label="Coin">' + COIN + '</button>';
-    coinsEl.innerHTML = html;
-    [].forEach.call(coinsEl.querySelectorAll('.coin'), function (b) { b.addEventListener('click', give); });
+    coinsEl.innerHTML = LEVELS[level].money.map(function (v) { return '<div class="stack">' + moneyBtn(v, 'purse-money', ' aria-label="Give ' + v + '"') + '<span>' + v + '</span></div>'; }).join('');
+    [].forEach.call(coinsEl.querySelectorAll('.money'), function (b) { b.addEventListener('click', give); });
   }
+  function renderLevels() {
+    $('levels').innerHTML = LEVELS.map(function (L, i) { return '<button class="chip' + (i === level ? ' on' : '') + '" type="button" data-l="' + i + '">' + L.label + '</button>'; }).join('');
+  }
+  $('levels').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.chip'); if (!b) return;
+    setLevel(+b.dataset.l); newRound();
+  });
+  function setLevel(i) { level = i; inLevel = 0; try { localStorage.setItem('pc-shop-level', String(i)); } catch (e) {} }
 
   function give(e) {
     PC.sfx.unlock();
-    if (!heard) { heard = true; }
-    if (busy || e.currentTarget.classList.contains('gone')) return;
-    if (mode !== 'pay' && placed >= need) { customer.classList.remove('shake'); void customer.offsetWidth; customer.classList.add('shake'); say('That is enough!'); return; }
-    placed++;
+    heard = true;
+    if (busy) return;
+    var v = +e.currentTarget.dataset.v;
+    if (slots && total() + v > need) { customer.classList.remove('shake'); void customer.offsetWidth; customer.classList.add('shake'); say('That is enough!'); return; }
+    placed.push(v);
     PC.sfx.coin();
-    say(WORDS[placed] || String(placed));
-    renderDish(); renderPurse();
-    var last = dish.querySelectorAll('.coin'); if (last.length) last[last.length - 1].classList.add('in');
+    say(String(total()));     // count up out loud: 5, 10, 11, 12…
+    renderDish();
+    var last = dish.querySelectorAll('.money'); if (last.length) last[last.length - 1].classList.add('in');
     check();
   }
 
-  function takeBack() {
-    if (busy || placed <= 0) return;
-    placed--;
+  function takeBack(e) {
+    if (busy || !placed.length) return;
+    placed.splice(+e.currentTarget.dataset.i, 1);
     PC.sfx.pop();
-    renderDish(); renderPurse();
+    renderDish();
     check();
   }
 
   function check() {
     clearTimeout(checkTimer);
-    if (placed === need) { checkTimer = setTimeout(done, 650); return; }
-    if (placed > need) {
+    var t = total();
+    if (t === need) { checkTimer = setTimeout(done, 650); return; }
+    if (t > need) {
       setMood('yuck');
       customer.classList.remove('shake'); void customer.offsetWidth; customer.classList.add('shake');
       PC.sfx.oops();
-      checkTimer = setTimeout(function () { say('Oops, too many! Take one back.'); }, 500);
+      checkTimer = setTimeout(function () { say('Oops, too much! Take some back.'); }, 500);
     } else setMood('idle');
   }
 
@@ -238,23 +287,35 @@
   }
 
   function done() {
-    if (placed !== need) return;
+    if (total() !== need) return;
     busy = true;
     setMood('happy');
     customer.classList.remove('bounce'); void customer.offsetWidth; customer.classList.add('bounce');
     PC.sfx.yum(); hearts();
     bubble.textContent = ['Thank you!', 'Yay, thanks!', 'Just right!', 'Thank you so much!'][round % 4];
     bubble.classList.add('show');
-    say(bubble.textContent);
-    setTimeout(newRound, 2400);
+    say((kind === 'two' ? prices[0] + ' plus ' + prices[1] + ' is ' + price + '! ' : kind === 'change' ? paid + ' take away ' + price + ' is ' + need + '! ' : '') + bubble.textContent);
+    inLevel++;
+    var up = inLevel >= PER_LEVEL && level < LEVELS.length - 1;
+    setTimeout(function () {
+      if (up) {
+        setLevel(level + 1);
+        bubble.textContent = 'Level up! ' + LEVELS[level].label; PC.sfx.tada(); say('Level up! ' + LEVELS[level].label);
+        setTimeout(newRound, 2000);
+      } else { if (inLevel >= PER_LEVEL) inLevel = 0; newRound(); }
+    }, 2400);
   }
 
-  function startOver() { round = 0; lastWho = null; newRound(); }
+  function startOver() { round = 0; inLevel = 0; lastWho = null; newRound(); }
 
   $('speak').addEventListener('click', function () { PC.sfx.unlock(); heard = true; say(sentence()); });
   customer.addEventListener('click', function () { PC.sfx.unlock(); heard = true; say(sentence()); });
   $('restart').addEventListener('click', startOver);
-  window.__shop = { get state() { return { round: round, mode: mode, price: price, need: need, placed: placed, busy: busy }; } };
+  window.__shop = {
+    get state() { return { round: round, level: LEVELS[level].id, kind: kind, prices: prices, price: price, paid: paid, need: need, total: total(), placed: placed.slice(), busy: busy, slots: slots, inLevel: inLevel }; },
+    LEVELS: LEVELS, pick: function () { pickRound(); return { kind: kind, prices: prices.slice(), price: price, paid: paid, need: need }; },
+    setLevel: function (i) { setLevel(i); newRound(); }
+  };
   startOver();
 })();
 </script>

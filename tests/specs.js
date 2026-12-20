@@ -507,41 +507,83 @@ module.exports = [
 
 
   // ===== Little Shop
-  { game: 'shop', name: 'count coins to the price, no over-filling, take back, then change', timeout: 150000, fn: async (page, h) => {
-    await page.goto(h.base + 'shop/'); await page.waitForSelector('#coins .coin');
+  { game: 'shop', name: 'each level asks the right sums: to 10, to 20, to 50 (with two-item adds), change from 10 or 20', fn: async (page, h) => {
+    await page.goto(h.base + 'shop/'); await page.waitForSelector('#coins .money');
+    const bad = await page.evaluate(() => {
+      const out = [], seen = {};
+      __shop.LEVELS.forEach((L, i) => {
+        __shop.setLevel(i);
+        for (let k = 0; k < 300; k++) {
+          const q = __shop.pick(), sum = q.prices.reduce((a, b) => a + b, 0);
+          seen[L.id + q.kind] = 1;
+          if (q.price !== sum) out.push(L.id + ' price is not the sum');
+          if (L.id === 'to10' && !(q.kind === 'one' && q.price >= 3 && q.price <= 10)) out.push('to10 ' + q.price);
+          if (L.id === 'to20' && !(q.kind === 'one' ? q.price >= 8 && q.price <= 20 : q.prices.every((p) => p >= 3 && p <= 10) && sum <= 20)) out.push('to20 ' + q.prices);
+          if (L.id === 'to50' && !(q.kind === 'one' ? q.price >= 15 && q.price <= 50 : q.prices.every((p) => p >= 5 && p <= 25))) out.push('to50 ' + q.prices);
+          if (L.id === 'change' && !(q.kind === 'change' && (q.paid === 10 || q.paid === 20) && q.need === q.paid - q.price && q.need >= 1 && q.need <= 9)) out.push('change ' + JSON.stringify(q));
+          if (L.id !== 'change' && q.need !== q.price) out.push(L.id + ' need is not the price');
+        }
+      });
+      if (!seen.to20two || !seen.to50two) out.push('no two-item sums');
+      return out;
+    });
+    h.assert(!bad.length, bad.slice(0, 4).join('; '));
+    const money = await page.evaluate(() => { __shop.setLevel(2); return [...document.querySelectorAll('#coins .money')].map((b) => +b.dataset.v); });
+    h.assert(money.join() === '1,5,10', 'to 50 gives 1, 5 and 10 to pay with');
+  }},
+  { game: 'shop', name: 'pay with 1, 5 and 10; counted aloud; too much is refused; take back; two-item adds; change; level up after 8', timeout: 150000, fn: async (page, h) => {
+    await page.goto(h.base + 'shop/'); await page.waitForSelector('#coins .money');
     const st = () => page.evaluate(() => window.__shop.state);
-    const give = () => tap(page, '#coins .coin:not(.gone)');
-    const back = () => page.locator('#dish .coin').last().click();
+    const plan = (n, money) => { const out = []; for (const v of money.slice().sort((a, b) => b - a)) while (n >= v) { out.push(v); n -= v; } return out; };
+    const pay = async (vals) => { for (const v of vals) { await tap(page, `#coins .money[data-v="${v}"]`); await h.sleep(40); } };
+    const next = async (r) => page.waitForFunction((r) => window.__shop.state.round > r && !window.__shop.state.busy, r, { timeout: 8000 });
+    // level 1: spaces to fill, cannot over-fill
+    await page.evaluate(() => __shop.setLevel(0));
     let s = await st();
-    h.assert(s.mode === 'slots' && s.price >= 1 && s.price <= 5 && s.need === s.price, 'first customers ask for 1–5 with spaces to fill');
-    h.assert((await page.textContent('#askText')).includes(String(s.price)), 'the price is shown');
-    // fill to the price, try one extra, take one back, finish
-    for (let k = 1; k <= s.need; k++) { await give(); await h.sleep(60); }
-    await give(); await h.sleep(80);
-    h.assert((await st()).placed === s.need, 'with spaces shown you cannot put in more than the price');
-    h.assert((await h.said()).includes('one'), 'coins are counted aloud');
+    h.assert(s.slots && (await page.locator('#dish .slot').count()) === s.need, 'first customers show a space for each coin');
+    await pay(Array(s.need).fill(1)); await pay([1]);
+    h.assert((await st()).total === s.need, 'cannot put in more than the spaces');
+    h.assert((await h.said()).includes(String(s.need)), 'money is counted aloud');
     await page.waitForSelector('.bubble.show', { timeout: 2000 });
-    // play on to the "pay" customers and over-pay once
-    let sawOver = false, sawChange = false;
-    for (let guard = 0; guard < 14 && !sawChange; guard++) {
-      await page.waitForFunction((r) => window.__shop.state.round > r && !window.__shop.state.busy, s.round, { timeout: 5000 });
+    // level 2: pay with bigger money; over-pay once
+    await page.evaluate(() => __shop.setLevel(1)); s = await st();
+    for (let g = 0; g < 30 && s.kind !== 'one'; g++) { await page.evaluate(() => __shop.setLevel(1)); s = await st(); }
+    await page.evaluate(() => { __said.length = 0; });
+    await pay(plan(s.need, [1, 5, 10]).concat([1]));
+    await h.sleep(800);
+    h.assert(!(await page.locator('.bubble.show').count()), 'too much must not complete the sale');
+    h.assert((await h.said()).some((t) => /too much/i.test(t)), 'the customer says it is too much');
+    h.assert((await h.said()).includes(String(s.need + 1)), 'counts up the money: ' + (await h.said()).slice(-3));
+    await page.locator('#dish .money').last().click();
+    await page.waitForSelector('.bubble.show', { timeout: 2000 });
+    h.assert((await st()).total === s.need, 'taking money back fixes it');
+    // two things: add them up
+    await next(s.round);
+    for (let g = 0; g < 40 && (s = await st()).kind !== 'two'; g++) await page.evaluate(() => __shop.setLevel(1));
+    h.assert(s.kind === 'two' && s.need === s.prices[0] + s.prices[1], 'two things cost the sum');
+    h.assert((await page.textContent('#askText')).includes(s.prices[0] + ' + ' + s.prices[1]), 'shows the sum to work out');
+    await pay(plan(s.need, [1, 5, 10]));
+    await page.waitForSelector('.bubble.show', { timeout: 2000 });
+    h.assert((await h.said()).some((t) => t.includes(s.prices[0] + ' plus ' + s.prices[1] + ' is ' + s.need)), 'says the sum');
+    // change
+    await next(s.round);
+    await page.evaluate(() => __shop.setLevel(3)); s = await st();
+    h.assert(s.kind === 'change' && s.need === s.paid - s.price, 'change = paid − price');
+    await pay(plan(s.need, [1, 5]));
+    await page.waitForSelector('.bubble.show', { timeout: 2000 });
+    h.assert((await h.said()).some((t) => t.includes(s.paid + ' take away ' + s.price + ' is ' + s.need)), 'says the take-away');
+    // 8 happy customers moves up a level, and it is remembered
+    await next(s.round);
+    await page.evaluate(() => __shop.setLevel(0));
+    for (let k = 0; k < 8; k++) {
       s = await st();
-      h.assert((await page.locator('#coins .coin:not(.gone)').count()) === 10, 'a fresh purse of 10 coins for each customer');
-      if (s.mode === 'pay' && !sawOver) {
-        for (let k = 0; k <= s.need; k++) { await give(); await h.sleep(50); }
-        await h.sleep(700);
-        h.assert(!(await page.locator('.bubble.show').count()), 'paying too much must not complete the sale');
-        h.assert((await h.said()).some((t) => /too many/i.test(t)), 'the customer says it is too many');
-        await back(); await h.sleep(60);
-        h.assert((await st()).placed === s.need, 'taking a coin back removes it from the dish');
-        sawOver = true;
-      } else {
-        if (s.mode === 'change') { h.assert(s.need === 5 - s.price && s.need >= 1, 'change = 5 − price'); sawChange = true; }
-        for (let k = 0; k < s.need; k++) { await give(); await h.sleep(50); }
-      }
+      await pay(Array(s.need).fill(1));
       await page.waitForSelector('.bubble.show', { timeout: 2000 });
+      if (k < 7) await next(s.round);
     }
-    h.assert(sawOver && sawChange, 'reached the pay and change customers');
+    await page.waitForFunction(() => window.__shop.state.level === 'to20', null, { timeout: 8000 });
+    await page.reload(); await page.waitForSelector('#coins .money');
+    h.assert((await st()).level === 'to20', 'level remembered');
   }},
 
   // ===== 汉字 Builder

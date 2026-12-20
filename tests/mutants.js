@@ -44,12 +44,17 @@ module.exports = [
 
 
   // ---- Little Shop
-  { id: 'SH1', games: ['shop'], file: 'shop/index.html', what: 'sale completes one coin too late', find: 'if (placed === need) { checkTimer = setTimeout(done, 650); return; }', repl: 'if (placed === need + 1) { checkTimer = setTimeout(done, 650); return; }' },
-  { id: 'SH2', games: ['shop'], file: 'shop/index.html', what: 'spaces can be over-filled', find: "if (mode !== 'pay' && placed >= need) {", repl: 'if (false) {' },
-  { id: 'SH3', games: ['shop'], file: 'shop/index.html', what: 'change is the whole 5, not 5 − price', find: 'need = 5 - price;', repl: 'need = 5;' },
-  { id: 'SH4', games: ['shop'], file: 'shop/index.html', what: 'coins cannot be taken back', find: '    placed--;\n', repl: '' },
-  { id: 'SH5', games: ['shop'], file: 'shop/index.html', what: 'coins not counted aloud', find: '    say(WORDS[placed] || String(placed));\n', repl: '' },
-  { id: 'SH6', games: ['shop'], file: 'shop/index.html', what: 'purse not refilled for the next customer', find: '    placed = 0;\n    bubble.classList.remove', repl: '    bubble.classList.remove' },
+  { id: 'SH1', games: ['shop'], file: 'shop/index.html', what: "change is the whole note", find: "need = kind === 'change' ? paid - price : price;", repl: "need = price;" },
+  { id: 'SH2', games: ['shop'], file: 'shop/index.html', what: "spaces can be over-filled", find: "if (slots && total() + v > need) {", repl: "if (false) {" },
+  { id: 'SH3', games: ['shop'], file: 'shop/index.html', what: "two things cost only the first", find: "price = prices.reduce(function (a, b) { return a + b; }, 0);", repl: "price = prices[0];" },
+  { id: 'SH4', games: ['shop'], file: 'shop/index.html', what: "money cannot be taken back", find: "placed.splice(+e.currentTarget.dataset.i, 1);", repl: "" },
+  { id: 'SH5', games: ['shop'], file: 'shop/index.html', what: "money not counted aloud", find: "    say(String(total()));     // count up out loud: 5, 10, 11, 12\u2026\n", repl: "" },
+  { id: 'SH6', games: ['shop'], file: 'shop/index.html', what: "dish not emptied for the next customer", find: "    placed = [];\n    bubble.classList.remove", repl: "    bubble.classList.remove" },
+  { id: 'SH7', games: ['shop'], file: 'shop/index.html', what: "paying too much is accepted", find: "if (t === need) { checkTimer", repl: "if (t >= need) { checkTimer" },
+  { id: 'SH8', games: ['shop'], file: 'shop/index.html', what: "never moves up a level", find: "var up = inLevel >= PER_LEVEL && level < LEVELS.length - 1;", repl: "var up = false;" },
+  { id: 'SH9', games: ['shop'], file: 'shop/index.html', what: "a 5 or 10 counts as 1", find: "var v = +e.currentTarget.dataset.v;", repl: "var v = 1;" },
+  { id: 'SH10', games: ['shop'], file: 'shop/index.html', what: "to 50 asks small numbers", find: "else prices = [rnd(15, 50)]; }", repl: "else prices = [rnd(1, 9)]; }" },
+  { id: 'SH11', games: ['shop'], file: 'shop/index.html', what: "level not remembered", find: "function setLevel(i) { level = i; inLevel = 0; try { localStorage.setItem('pc-shop-level', String(i)); } catch (e) {} }", repl: "function setLevel(i) { level = i; inLevel = 0; }" },
   // ---- 汉字 Builder
   { id: 'ZW1', games: ['zh-write'], file: 'zh-write/index.html', what: 'wrong-order stroke accepted after one miss', find: 'markStrokeCorrectAfterMisses: 4', repl: 'markStrokeCorrectAfterMisses: 1' },
   { id: 'ZW2', games: ['zh-write'], file: 'zh-write/index.html', what: 'always says perfect', find: "var p = r.totalMistakes === 0 ? '真棒!' : '很好!';", repl: "var p = '真棒!';" },
