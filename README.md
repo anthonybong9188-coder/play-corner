@@ -20,3 +20,4 @@ To add a game: create a new folder with an `index.html`, add a tile on the landi
 
 - **跟我读 Read With Me** – six short lessons of K1-level sentences with pinyin. Each sentence teaches one new word first (big, red, said slowly twice); then each word lights up as it is read, the light runs again for the child to read along, and the new word is said once more. Each lesson ends with a review of all its new words.
 - **动一动 Action Words** – 62 animated actions in 6 categories (每天 every day, 家务 chores, 运动 sports, 玩 play, 艺术 music & art, 朋友 friends & feelings). Learn: each action with its word, big and red, said slowly twice, then in a sentence. Guess: watch the animation and pick the right word from three.
+- **反义词 Opposites** – 16 animated pairs (大/小, 高/矮, 长/短, 多/少, 快/慢, 开/关, 上/下, 里/外, 冷/热, 哭/笑, 胖/瘦, 远/近, 干净/脏, 白天/黑夜, 满/空, 轻/重). Learn: each word said slowly twice, then "大的反义词是小". Guess: tap the picture for a word, or pick a word's opposite from three.

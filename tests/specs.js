@@ -257,6 +257,87 @@ module.exports = [
   }},
 
 
+  // ===== 反义词 Opposites
+  { game: 'zh-opp', name: 'every pair: two animated scenes, pinyin per character, all words different', fn: async (page, h) => {
+    await page.goto(h.base + 'zh-opp/');
+    const bad = await page.evaluate(() => {
+      const out = [], P = __opp.PAIRS, words = P.flat();
+      if (P.length < 16) out.push('only ' + P.length + ' pairs');
+      if (new Set(words.map((w) => w.hz)).size !== words.length) out.push('a word is used twice');
+      words.forEach((w) => {
+        if (w.py.split(' ').length !== Array.from(w.hz).length || !w.py.split(' ').every((p) => /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]+$/.test(p))) out.push('pinyin ' + w.hz);
+        if (!w.en) out.push('no English ' + w.hz);
+        if (!/class="a-/.test(w.s())) out.push('nothing moves in ' + w.hz);
+      });
+      P.forEach((p) => { if (p[0].s() === p[1].s()) out.push('same picture for ' + p[0].hz + '/' + p[1].hz); });
+      return out;
+    });
+    h.assert(!bad.length, bad.slice(0, 4).join('; '));
+    await page.click('#go');
+    const still = await page.evaluate(() => {
+      const out = [];
+      __opp.PAIRS.forEach((p, i) => { __opp.learn(i); document.querySelectorAll('#pair [class*="a-"]').forEach((el) => { if (getComputedStyle(el).animationName === 'none') out.push(p[0].hz + p[1].hz + ' .' + el.getAttribute('class')); }); });
+      return out;
+    });
+    h.assert(!still.length, 'parts that should move but do not: ' + still.slice(0, 3).join(', '));
+  }},
+  { game: 'zh-opp', name: 'learn: each word slowly twice, then "A的反义词是B"; tap a picture to hear it; arrows go round', fn: async (page, h) => {
+    await page.addInitScript(() => { speechSynthesis.speak = (u) => { window.__said.push({ text: u.text, rate: u.rate }); setTimeout(() => u.onend && u.onend(), 80); }; });
+    await page.goto(h.base + 'zh-opp/');
+    await page.click('#go');
+    await page.waitForFunction(() => __said.length >= 5, null, { timeout: 10000 });
+    const s = await page.evaluate(() => __said.slice(0, 5));
+    h.assert(JSON.stringify(s.map((x) => x.text)) === JSON.stringify(['大', '大', '小', '小', '大的反义词是小。']), 'teaches the pair: ' + s.map((x) => x.text));
+    h.assert(s.slice(0, 4).every((x) => x.rate <= 0.6), 'words said slowly');
+    h.assert((await page.textContent('.panel.a .whz')) === '大' && (await page.textContent('.panel.b .whz')) === '小', 'both words shown big');
+    await page.evaluate(() => { __said.length = 0; });
+    await page.click('.panel.b');
+    h.assert((await h.said()).includes('小'), 'tapping a picture says its word');
+    await page.click('#prev');
+    h.assert((await page.evaluate(() => __opp.li)) === (await page.evaluate(() => __opp.PAIRS.length - 1)), 'back from the first goes to the last');
+    await page.click('#next'); await page.click('#next');
+    h.assert((await page.evaluate(() => __opp.li)) === 1, 'next pair');
+  }},
+  { game: 'zh-opp', name: 'guess: tap the right picture, or pick the opposite; wrong greyed; star only first time; 8 per round', timeout: 120000, fn: async (page, h) => {
+    await page.addInitScript(() => { speechSynthesis.speak = (u) => { window.__said.push({ text: u.text }); setTimeout(() => u.onend && u.onend(), 50); }; });
+    await page.goto(h.base + 'zh-opp/');
+    await page.click('#go'); await page.click('#mGuess');
+    h.assert(await page.locator('#nav').isHidden(), 'Learn arrows hidden in Guess');
+    const kinds = new Set();
+    for (let n = 0; n < 8; n++) {
+      await page.waitForFunction((n) => __opp.ri === n && document.querySelectorAll('#pair .panel').length === 2 && !document.querySelector('#pair .panel.right'), n, { timeout: 15000 });
+      const q = await page.evaluate(() => ({ kind: __opp.q.kind, a: __opp.q.a.hz, b: __opp.q.b.hz }));
+      kinds.add(q.kind);
+      if (q.kind === 'pick') {
+        h.assert((await page.locator('#pair .whz.q').count()) === 2, 'words hidden until answered');
+        if (n === 0) {
+          await page.click(`#pair .panel[data-hz="${q.b}"]`);
+          h.assert((await page.locator(`#pair .panel[data-hz="${q.b}"]`).getAttribute('class')).includes('wrong'), 'wrong picture greyed');
+          h.assert((await h.said()).includes('不对，再试试！'), 'says try again');
+        }
+        await page.evaluate(() => { __said.length = 0; });
+        await page.click(`#pair .panel[data-hz="${q.a}"]`);
+      } else {
+        const ch = await page.$$eval('.choice', (bs) => bs.map((b) => b.dataset.hz));
+        h.assert(ch.length === 3 && ch.includes(q.b) && !ch.includes(q.a), 'three words to choose from, one is the opposite: ' + ch);
+        if (n === 1) {
+          const wrong = ch.find((x) => x !== q.b);
+          await page.click(`.choice[data-hz="${wrong}"]`);
+          h.assert(await page.locator(`.choice[data-hz="${wrong}"]`).isDisabled(), 'wrong word greyed');
+        }
+        await page.evaluate(() => { __said.length = 0; });
+        await page.click(`.choice[data-hz="${q.b}"]`);
+      }
+      await page.waitForFunction((t) => __said.some((x) => x.text === t), q.a + '的反义词是' + q.b + '。', { timeout: 8000 });
+      h.assert((await page.locator('#pair .whz.q').count()) === 0, 'both words shown after the answer');
+    }
+    await page.waitForSelector('#roundDone:not([hidden])', { timeout: 15000 });
+    h.assert(kinds.has('pick') && kinds.has('opp'), 'both kinds of question asked');
+    h.assert((await page.evaluate(() => __opp.stars)) === 6, '6 stars after two wrong tries: ' + (await page.evaluate(() => __opp.stars)));
+    const pairs = await page.evaluate(() => __opp.round.map((r) => r.a.hz + r.b.hz));
+    h.assert(new Set(pairs).size === 8, 'no pair twice in a round');
+  }},
+
   // ===== 动一动 Action Words
   { game: 'zh-act', name: 'every action: animated scene, pinyin per character; quiz choices never share a character', fn: async (page, h) => {
     await page.goto(h.base + 'zh-act/');
@@ -592,6 +673,7 @@ module.exports = [
     await page.goto(h.base + 'maths/'); await page.waitForSelector('.pl', { timeout: 5000 });
     await page.goto(h.base + 'zh-read/'); await page.waitForSelector('.word', { timeout: 5000 });
     await page.goto(h.base + 'zh-act/'); await page.waitForSelector('#stage svg', { timeout: 5000 });
+    await page.goto(h.base + 'zh-opp/'); await page.waitForSelector('#pair .panel', { timeout: 5000 });
     await page.goto(h.base + 'zh-write/'); await page.click('#go');
     await zwReady(page);
     h.assert((await h.said()).includes('日'), 'the character is spoken');
@@ -616,6 +698,7 @@ module.exports = [
     await page.goto(h.base + 'maths/'); await page.waitForSelector('.pl', { timeout: 5000 });
     await page.goto(h.base + 'zh-read/'); await page.waitForSelector('.word', { timeout: 5000 });
     await page.goto(h.base + 'zh-act/'); await page.waitForSelector('#stage svg', { timeout: 5000 });
+    await page.goto(h.base + 'zh-opp/'); await page.waitForSelector('#pair .panel', { timeout: 5000 });
     await page.goto(h.base + 'zh-write/'); await page.click('#go'); await zwReady(page);
     // fingerprint from the original stroke data: "<strokes>:<x>,<y> of where the first stroke starts>"
     const EXPECT = { 日: '4:284,684', 月: '4:339,773', 山: '3:472,748', 水: '4:473,814', 火: '4:216,534', 木: '4:228,534', 人: '2:483,736', 口: '3:229,584', 田: '5:168,630', 雨: '8:312,695', 一: '1:121,393', 二: '2:293,587', 三: '3:316,655', 四: '5:132,606', 五: '4:304,694', 六: '4:441,756', 七: '2:101,340', 八: '2:331,470', 九: '2:402,808', 十: '2:109,442', 目: '5:281,723', 耳: '6:224,757', 手: '4:696,777', 足: '7:322,757', 牛: '4:314,694', 羊: '6:345,813', 马: '3:289,716', 鸟: '5:425,861', 鱼: '8:442,848', 虫: '6:233,528', 大: '3:210,458', 小: '3:484,773', 上: '3:446,781', 下: '3:113,682', 中: '4:194,598', 天: '4:326,698', 云: '4:342,641', 土: '3:283,438', 石: '5:265,665', 门: '3:304,770' };
@@ -858,6 +941,7 @@ module.exports = [
     await page.goto(h.base + 'maths/'); await page.waitForSelector('.pl', { timeout: 5000 });
     await page.goto(h.base + 'zh-read/'); await page.waitForSelector('.word', { timeout: 5000 });
     await page.goto(h.base + 'zh-act/'); await page.waitForSelector('#stage svg', { timeout: 5000 });
+    await page.goto(h.base + 'zh-opp/'); await page.waitForSelector('#pair .panel', { timeout: 5000 });
     await page.goto(h.base + 'zh-write/'); await page.click('#go');
     await page.waitForFunction(() => /strokes/.test(document.getElementById('strokes').textContent), null, { timeout: 8000 });
   }}

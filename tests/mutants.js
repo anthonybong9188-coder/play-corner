@@ -65,6 +65,19 @@ module.exports = [
   { id: 'ZW8', games: ['zh-write'], file: 'assets/zh.js', what: 'two characters swapped onto each other\'s stroke data', find: "{ id: 'da', hz: '大'", repl: "{ id: 'xiao', hz: '大'" },
   { id: 'ZW5', games: ['portal'], file: 'sw.js', what: 'stroke data not saved for offline', find: "  './zh-write/data/ri.json',\n", repl: '' },
 
+  // ---- 反义词 Opposites
+  { id: 'O1', games: ['zh-opp'], file: 'zh-opp/index.html', what: "words said only once", find: "sayChain([{ text: a.hz, rate: 0.55, gap: 600 }, { text: a.hz, rate: 0.55, gap: 800 }, { text: b.hz, rate: 0.55, gap: 600 }, { text: b.hz, rate: 0.55, gap: 800 }, { text: sentence(a, b), rate: 0.75 }]", repl: "sayChain([{ text: a.hz, rate: 0.55, gap: 600 }, { text: b.hz, rate: 0.55, gap: 600 }, { text: sentence(a, b), rate: 0.75 }]" },
+  { id: 'O2', games: ['zh-opp'], file: 'zh-opp/index.html', what: "sentence back to front", find: "var sentence = function (a, b) { return a.hz + '\u7684\u53cd\u4e49\u8bcd\u662f' + b.hz + '\u3002'; };", repl: "var sentence = function (a, b) { return b.hz + '\u7684\u53cd\u4e49\u8bcd\u662f' + a.hz + '\u3002'; };" },
+  { id: 'O3', games: ['zh-opp'], file: 'zh-opp/index.html', what: "any picture counts as right", find: "if (hz === q.a.hz) right(p); else wrong(p);", repl: "right(p);" },
+  { id: 'O4', games: ['zh-opp'], file: 'zh-opp/index.html', what: "the opposite is missing from the choices", find: "var ch = shuffle([q.b].concat(others));", repl: "var ch = shuffle([PAIRS[0][0] === q.a || PAIRS[0][1] === q.a ? PAIRS[1][0] : PAIRS[0][0]].concat(others));" },
+  { id: 'O5', games: ['zh-opp'], file: 'zh-opp/index.html', what: "star even after a wrong try", find: "if (tries === 0) stars++;", repl: "stars++;" },
+  { id: 'O6', games: ['zh-opp'], file: 'zh-opp/index.html', what: "words shown before answering", find: "var word = opts.hideWord ?", repl: "var word = false ?" },
+  { id: 'O7', games: ['zh-opp'], file: 'zh-opp/index.html', what: "only one kind of question", find: "kind: n % 2 ? 'opp' : 'pick'", repl: "kind: 'pick'" },
+  { id: 'O8', games: ['zh-opp'], file: 'zh-opp/index.html', what: "back from the first pair is stuck", find: "li = (i + PAIRS.length) % PAIRS.length;", repl: "li = Math.max(0, Math.min(PAIRS.length - 1, i));" },
+  { id: 'O9', games: ['zh-opp'], file: 'zh-opp/index.html', what: "a pinyin is missing", find: "{ hz: '\u5feb', py: 'ku\u00e0i'", repl: "{ hz: '\u5feb', py: ''" },
+  { id: 'O10', games: ['zh-opp'], file: 'zh-opp/index.html', what: "a scene does not move", find: "  .a-dash { animation: dash 1.1s linear infinite; }", repl: "  .a-dash { }" },
+  { id: 'O11', games: ['zh-opp'], file: 'zh-opp/index.html', what: "tapping a picture in Learn is silent", find: "if (mode === 'learn') { stop(); glow(hz); say(hz, { rate: 0.55 }); return; }", repl: "if (mode === 'learn') { return; }" },
+  { id: 'O12', games: ['portal'], file: 'sw.js', what: 'Opposites not saved for offline', find: "  './zh-opp/',\n", repl: '' },
   // ---- 动一动 Action Words
   { id: 'A1', games: ['zh-act'], file: 'zh-act/index.html', what: "new word said only once", find: "sayChain([{ text: a.hz, rate: 0.55, gap: 700 }, { text: a.hz, rate: 0.55, gap: 500 }, { text: sentence(a), rate: 0.75 }]", repl: "sayChain([{ text: a.hz, rate: 0.55, gap: 700 }, { text: sentence(a), rate: 0.75 }]" },
   { id: 'A2', games: ['zh-act'], file: 'zh-act/index.html', what: "choices can share a character", find: "if (out.length < 3 && out.every(function (y) { return !shares(x, y); })) out.push(x);", repl: "if (out.length < 3 && out.indexOf(x) < 0) out.push(x);" },

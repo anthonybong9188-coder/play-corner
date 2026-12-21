@@ -1,7 +1,7 @@
 // Play Corner offline support.
 // Pages: network first (so new deploys show up straight away), cache as fallback when offline.
 // Everything else: serve from cache, refresh in the background.
-var CACHE = 'play-corner-v21';
+var CACHE = 'play-corner-v22';
 var CORE = [
   './',
   './index.html',
@@ -63,6 +63,8 @@ var CORE = [
   './zh-write/data/tu.json',
   './zh-write/data/shi-stone.json',
   './zh-write/data/men.json',
+  './zh-opp/',
+  './zh-opp/index.html',
   './zh-act/',
   './zh-act/index.html',
   './zh-read/',

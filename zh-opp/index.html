@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>反义词 Opposites · Play Corner</title>
+<meta name="theme-color" content="#F4F8FC">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../assets/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&family=Noto+Sans+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  .screen { height: 100dvh; min-height: 0; gap: 10px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
+  .mode { appearance: none; border: 0; cursor: pointer; border-radius: 18px; min-height: 50px; background: var(--card); box-shadow: 0 3px 0 var(--card-shadow);
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 15px; color: var(--ink); }
+  .mode .zh { font-size: 20px; }
+  .mode.on { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #0F1A33; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; position: relative; }
+  .panel { appearance: none; border: 0; padding: 0; cursor: pointer; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 4px 0 var(--card-shadow);
+    display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s, opacity .2s; color: var(--ink); }
+  .panel svg.scene { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+  .panel .word { display: flex; flex-direction: column; align-items: center; padding: 2px 4px 8px; min-height: 84px; justify-content: center; }
+  .panel .wpy { font-family: var(--body); font-weight: 800; font-size: 18px; line-height: 1.2; }
+  .panel .whz { font-size: 46px; font-weight: 900; line-height: 1.1; }
+  .panel.a .wpy, .panel.a .whz { color: #E5484D; }
+  .panel.b .wpy, .panel.b .whz { color: #2F6FED; }
+  .panel .whz.q { color: #AEB7C6 !important; }
+  .panel.say { transform: scale(1.04); box-shadow: 0 0 0 4px #FFD23F, 0 4px 0 var(--card-shadow); }
+  .panel.right { box-shadow: 0 0 0 5px var(--ok), 0 4px 0 var(--card-shadow); }
+  .panel.wrong { animation: shake .4s; opacity: .4; }
+  .mystery { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: repeating-linear-gradient(45deg, #EEF3F9 0 14px, #F7FAFD 14px 28px); font-family: var(--display); font-weight: 800; font-size: 80px; color: #C9D3E0; }
+  .vs { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 2; background: var(--ink); color: #fff; border-radius: 50%; width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; pointer-events: none; }
+  .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+  .line { font-size: 24px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+  .line .a { color: #E5484D; font-size: 30px; } .line .b { color: #2F6FED; font-size: 30px; }
+  .line .py { display: block; font-size: 13px; }
+  .count { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 4px; color: var(--ink-2); }
+  .count svg { width: 18px; height: 18px; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex-shrink: 0; }
+  .choices[hidden], .nav[hidden] { display: none; }
+  .choice { appearance: none; border: 0; cursor: pointer; border-radius: 20px; min-height: 84px; background: #fff; box-shadow: 0 5px 0 var(--card-shadow);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); transition: transform .15s, opacity .2s; }
+  .choice .py { font-size: 14px; }
+  .choice .zh { font-size: 34px; font-weight: 900; line-height: 1.2; }
+  .choice.right { background: var(--ok); color: #fff; box-shadow: 0 5px 0 #22804F; }
+  .choice.right .py { color: #E4FFF0; }
+  .choice.wrong { animation: shake .4s; opacity: .35; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+  .nav { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px; flex-shrink: 0; }
+  .navb { appearance: none; border: 0; cursor: pointer; border-radius: 20px; min-height: 64px; color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .navb .zh { font-size: 19px; }
+  .navb svg { width: 24px; height: 24px; }
+  .navb.prev { background: #8A9BB8; box-shadow: 0 5px 0 #66789A; }
+  .navb.hear { background: #F5A623; box-shadow: 0 5px 0 #C47F0E; }
+  .navb.next { background: #2F6FED; box-shadow: 0 5px 0 #1F4FB8; }
+  .navb:active { transform: translateY(3px); box-shadow: none; }
+  .start h2 { margin: 0; font-size: 34px; line-height: 1.2; }
+  .start p { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink-2); max-width: 310px; }
+  .done-stars { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 300px; }
+  .done-stars svg { width: 34px; height: 34px; }
+
+  /* ---- the animations (all pivots are at each limb's joint) ---- */
+  .a-spin { animation: spin 1.2s linear infinite; }
+  .half { animation-delay: -.6s; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rev { animation-direction: alternate-reverse !important; }
+  .a-kick { animation: kick .35s ease-in-out infinite alternate; }
+  @keyframes kick { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+  .a-run { animation: run .5s ease-in-out infinite alternate; }
+  @keyframes run { from { transform: rotate(-35deg); } to { transform: rotate(35deg); } }
+  .a-bob { animation: bob .25s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(-5px); } }
+  .a-scroll { animation: scroll .6s linear infinite; }
+  @keyframes scroll { to { transform: translateX(-60px); } }
+  .a-cloud { animation: cloud 7s linear infinite; }
+  @keyframes cloud { from { transform: translateX(320px); } to { transform: translateX(-140px); } }
+  .a-jump { animation: jump 1s ease-in-out infinite; }
+  @keyframes jump { 0%, 100% { transform: translateY(0); } 45%, 55% { transform: translateY(-48px); } }
+  .a-shadow { animation: shadow 1s ease-in-out infinite; }
+  @keyframes shadow { 0%, 100% { transform: scale(1); } 45%, 55% { transform: scale(.5); } }
+  .a-tuck { animation: tuck 1s ease-in-out infinite; }
+  .a-tuck2 { animation: tuck2 1s ease-in-out infinite; }
+  @keyframes tuck { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(28deg); } }
+  @keyframes tuck2 { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
+  .a-stir { animation: stir .4s ease-in-out infinite alternate; }
+  @keyframes stir { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+  .a-flip { animation: flip 1.4s ease-in-out infinite; }
+  @keyframes flip { 0%, 20% { transform: translateY(0) rotate(0); } 55% { transform: translateY(-38px) rotate(180deg); } 90%, 100% { transform: translateY(0) rotate(360deg); } }
+  .a-steam { animation: steam 2s ease-out infinite; }
+  @keyframes steam { from { transform: translateY(0); opacity: .8; } to { transform: translateY(-30px); opacity: 0; } }
+  .a-eat { animation: eat .8s ease-in-out infinite alternate; }
+  @keyframes eat { from { transform: rotate(-35deg); } to { transform: rotate(0); } }
+  .a-talk { animation: talk .3s ease-in-out infinite alternate; }
+  @keyframes talk { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+  .a-drink { animation: drink 1.6s ease-in-out infinite alternate; }
+  @keyframes drink { from { transform: rotate(-45deg); } to { transform: rotate(0); } }
+  .a-breathe { animation: breathe 2.4s ease-in-out infinite alternate; }
+  @keyframes breathe { to { transform: scaleY(1.1); } }
+  .a-z { animation: zz 3s linear infinite; }
+  @keyframes zz { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(30px, -60px) scale(1.3); opacity: 0; } }
+  .a-dress { animation: dress 2.6s ease-in-out infinite; }
+  @keyframes dress { 0% { transform: translateY(-120px); opacity: 0; } 10% { opacity: 1; } 50%, 85% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+  .a-toy { animation: toy 3s ease-in-out infinite; }
+  @keyframes toy { 0%, 15% { transform: translate(0, 0); opacity: 1; } 45% { transform: translate(var(--hx), -70px); opacity: 1; } 70% { transform: translate(var(--dx), var(--dy)); opacity: 1; } 75%, 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+  .a-flow { stroke-dasharray: 6 6; animation: flow .4s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -12; } }
+  .a-rub { animation: rub .25s ease-in-out infinite alternate; }
+  @keyframes rub { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+  .a-bub { animation: bub 1.6s ease-out infinite; }
+  @keyframes bub { from { transform: translateY(0) scale(.5); opacity: .9; } to { transform: translateY(-36px) scale(1.2); opacity: 0; } }
+  .a-brush { animation: brushk .15s linear infinite alternate; }
+  @keyframes brushk { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+  .a-draw { stroke-dasharray: 300; animation: draw 3.4s ease-in-out infinite; }
+  @keyframes draw { 0% { stroke-dashoffset: 300; } 65%, 100% { stroke-dashoffset: 0; } }
+  .a-scribble { animation: stir .22s ease-in-out infinite alternate; }
+  .a-note { animation: note 2.4s ease-out infinite; }
+  @keyframes note { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } to { transform: translate(40px, -70px); opacity: 0; } }
+  .a-sway { animation: sway 1s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+  .a-dance { animation: dance .5s ease-in-out infinite alternate; }
+  @keyframes dance { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+  .a-wave { animation: wave .5s ease-in-out infinite alternate; }
+  @keyframes wave { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  .a-kickball { animation: kickb 1.6s ease-in-out infinite; }
+  @keyframes kickb { 0%, 35% { transform: rotate(0); } 50% { transform: rotate(-70deg); } 70%, 100% { transform: rotate(0); } }
+  .a-ball { animation: ball 1.6s linear infinite; }
+  @keyframes ball { 0%, 48% { transform: translate(0, 0) rotate(0); opacity: 1; } 88% { transform: translate(120px, -4px) rotate(540deg); opacity: 1; } 100% { transform: translate(130px, 0) rotate(600deg); opacity: 0; } }
+  .a-page { animation: page 2.2s ease-in-out infinite; }
+  @keyframes page { 0%, 30% { transform: scaleX(1); } 70%, 100% { transform: scaleX(-1); } }
+  .a-nod { animation: nod 2.2s ease-in-out infinite alternate; }
+  @keyframes nod { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  .a-wavewater { animation: scroll 1.6s linear infinite; }
+  .a-blink { animation: blinkl 1s steps(2) infinite; }
+  .a-bob.slow { animation-duration: .45s; } .a-scroll.slow { animation-duration: 1.4s; } .a-kick.slow { animation-duration: .9s; } .a-spin.fast { animation-duration: .5s; }
+  .d1 { animation-delay: .7s; } .d2 { animation-delay: 1.4s; }
+  .a-rise { animation: rise 4s ease-out infinite; } @keyframes rise { from { transform: translateY(40px); } to { transform: translateY(0); } }
+  .a-stretch { animation: stretch 1.2s ease-in-out infinite alternate; } @keyframes stretch { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+  .a-ring { animation: ring .12s linear infinite alternate; } @keyframes ring { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+  .a-drop { animation: dropf .9s linear infinite; } @keyframes dropf { from { transform: translateY(0); opacity: 1; } to { transform: translateY(34px); opacity: 0; } }
+  .a-comb { animation: comb .6s ease-in-out infinite alternate; } @keyframes comb { from { transform: rotate(-20deg); } to { transform: rotate(10deg); } }
+  .a-walk { animation: walk .6s ease-in-out infinite alternate; } @keyframes walk { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+  .a-scroll-slow { animation: scrollb 8s linear infinite; } @keyframes scrollb { from { transform: translateX(120px); } to { transform: translateX(-320px); } }
+  .a-sweep { animation: sweep .5s ease-in-out infinite alternate; } @keyframes sweep { from { transform: rotate(-25deg); } to { transform: rotate(15deg); } }
+  .a-dust { animation: dust 1s ease-out infinite; } @keyframes dust { from { transform: translate(0, 0) scale(.5); opacity: .9; } to { transform: translate(24px, -14px) scale(1.4); opacity: 0; } }
+  .a-shine { animation: blinkl 1s steps(2) infinite; }
+  .a-push { animation: pushm .8s ease-in-out infinite alternate; } @keyframes pushm { to { transform: translateX(22px); } }
+  .a-dish { animation: spin 1.4s linear infinite; }
+  .a-grow { animation: grow 3s ease-out infinite; } @keyframes grow { 0% { transform: scale(.15); } 60%, 100% { transform: scale(1); } }
+  .a-wipe { animation: wipe .4s ease-in-out infinite alternate; } @keyframes wipe { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+  .a-trash { animation: trash 2.4s ease-in-out infinite; } @keyframes trash { 0%, 25% { transform: translate(0, 0); opacity: 1; } 55% { transform: translate(54px, -14px); } 80% { transform: translate(54px, 26px); opacity: 1; } 100% { transform: translate(54px, 26px); opacity: 0; } }
+  .a-flutter { animation: flutter 1s ease-in-out infinite alternate; } @keyframes flutter { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+  .a-reach { animation: reach .8s ease-in-out infinite alternate; } @keyframes reach { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+  .a-pat { animation: pat .35s ease-in-out infinite alternate; } @keyframes pat { from { transform: rotate(-10deg); } to { transform: rotate(25deg); } }
+  .a-ballbounce { animation: bball .35s ease-in infinite alternate; } @keyframes bball { to { transform: translateY(52px); } }
+  .a-shadowb { animation: shb .35s ease-in infinite alternate; } @keyframes shb { from { transform: scale(.5); } to { transform: scale(1); } }
+  .a-slide { animation: slidek 2.4s ease-in infinite; } @keyframes slidek { 0%, 10% { transform: translate(0, 0); opacity: 1; } 75% { transform: translate(130px, 100px); opacity: 1; } 90%, 100% { transform: translate(130px, 100px); opacity: 0; } }
+  .a-pendulum { animation: pend 1.6s ease-in-out infinite alternate; } @keyframes pend { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+  .a-rope { animation: rope .5s ease-in-out infinite alternate; } @keyframes rope { from { transform: scaleY(1); } to { transform: scaleY(-1); } }
+  .a-glide { animation: glide 1.6s ease-in-out infinite alternate; } @keyframes glide { from { transform: translateX(-40px) rotate(-8deg); } to { transform: translateX(40px) rotate(8deg); } }
+  .a-climb { animation: climb 1s ease-in-out infinite alternate; } @keyframes climb { to { transform: translateY(-24px); } }
+  .a-kite { animation: kite 1.4s ease-in-out infinite alternate; } @keyframes kite { from { transform: translate(-12px, 6px) rotate(-10deg); } to { transform: translate(12px, -6px) rotate(10deg); } }
+  .a-kitehand { animation: reach 1.4s ease-in-out infinite alternate; }
+  .a-fishjump { animation: fishj 2s ease-in-out infinite; } @keyframes fishj { 0%, 40% { transform: translate(0, 20px); opacity: 0; } 50% { transform: translate(0, 8px); opacity: 1; } 70% { transform: translate(20px, -30px) rotate(-30deg); } 90% { transform: translate(40px, 10px) rotate(30deg); opacity: 1; } 100% { transform: translate(40px, 20px); opacity: 0; } }
+  .a-oar { animation: oar 1s ease-in-out infinite alternate; } @keyframes oar { from { transform: rotate(-15deg); } to { transform: rotate(15deg); } }
+  .a-oar2 { animation: oar2 1s ease-in-out infinite alternate; } @keyframes oar2 { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+  .a-shoot { animation: shoot 1.8s ease-in-out infinite; } @keyframes shoot { 0%, 15% { transform: rotate(0); } 25% { transform: rotate(-25deg); } 45%, 100% { transform: rotate(0); } }
+  .a-hoop { animation: hoop 1.8s ease-in-out infinite; } @keyframes hoop { 0%, 25% { transform: translate(0, 0); opacity: 1; } 55% { transform: translate(60px, -50px); } 80% { transform: translate(122px, 2px); } 95% { transform: translate(122px, 40px); opacity: 1; } 100% { transform: translate(122px, 40px); opacity: 0; } }
+  .a-stack { animation: stack 3.2s ease-in infinite; } @keyframes stack { 0% { transform: translateY(-80px); opacity: 0; } 10% { opacity: 1; } 25%, 90% { transform: translateY(0); opacity: 1; } 100% { opacity: 0; } }
+  .a-snow { animation: snow 4s linear infinite; } @keyframes snow { from { transform: translate(0, 0); } to { transform: translate(20px, 200px); } }
+  .a-blowb { animation: blowb 2.4s ease-out infinite; } @keyframes blowb { from { transform: translate(0, 0) scale(.3); opacity: 1; } 80% { opacity: 1; } to { transform: translate(110px, -60px) scale(1.2); opacity: 0; } }
+  .a-press { animation: press .3s ease-in-out infinite alternate; } @keyframes press { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+  .a-hit { animation: hit .3s ease-in-out infinite alternate; } @keyframes hit { from { transform: rotate(-25deg); } to { transform: rotate(5deg); } }
+  .a-clap { animation: clapl .3s ease-in-out infinite alternate; } @keyframes clapl { from { transform: rotate(0); } to { transform: rotate(35deg); } }
+  .a-clap2 { animation: clapr .3s ease-in-out infinite alternate; } @keyframes clapr { from { transform: rotate(0); } to { transform: rotate(-35deg); } }
+  .a-flash { animation: flash 2s linear infinite; } @keyframes flash { 0%, 45% { opacity: 0; } 50% { opacity: 1; } 62%, 100% { opacity: 0; } }
+  .a-snip { animation: snip .25s ease-in-out infinite alternate; } @keyframes snip { from { transform: rotate(-12deg); } to { transform: rotate(4deg); } }
+  .a-tvc { animation: tvc 2s steps(1) infinite; } .a-tvc.d1 { animation-delay: 1s; } @keyframes tvc { 0% { opacity: 0; } 50% { opacity: 1; } }
+  .a-ripple { animation: ripple 1.2s ease-out infinite; } @keyframes ripple { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  .a-fishswim { animation: fishsw 2s ease-in-out infinite alternate; } @keyframes fishsw { to { transform: translateX(-36px); } }
+  .a-flake { animation: flake 2s linear infinite; } @keyframes flake { from { transform: translateY(0); opacity: 1; } to { transform: translateY(50px); opacity: 0; } }
+  .a-sprinkle { animation: press .4s ease-in-out infinite alternate; }
+  .a-wag { animation: press .2s ease-in-out infinite alternate; }
+  .a-dig { animation: dig .6s ease-in-out infinite alternate; } @keyframes dig { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+  .a-applefall { animation: applef 2.4s ease-in infinite; } @keyframes applef { 0%, 30% { transform: translate(0, 0); opacity: 1; } 75% { transform: translate(-84px, 86px); opacity: 1; } 90%, 100% { transform: translate(-84px, 86px); opacity: 0; } }
+  .a-tear { animation: tear 1.2s ease-in infinite; } @keyframes tear { from { transform: translateY(0); opacity: 1; } to { transform: translateY(40px); opacity: 0; } }
+  .a-throw { animation: throwa 1.8s ease-in-out infinite; } @keyframes throwa { 0%, 20% { transform: rotate(-30deg); } 40%, 100% { transform: rotate(80deg); } }
+  .a-throwball { animation: throwb 1.8s ease-out infinite; } @keyframes throwb { 0%, 25% { transform: translate(0, 0); opacity: 1; } 45% { transform: translate(50px, -20px); } 90% { transform: translate(190px, 40px); opacity: 1; } 100% { transform: translate(190px, 40px); opacity: 0; } }
+  @keyframes blinkl { 50% { opacity: .25; } }
+
+  /* ---- extra animations for opposites ---- */
+  .a-float { animation: floatk 1.6s ease-in-out infinite alternate; } @keyframes floatk { to { transform: translateY(-10px); } }
+  .a-wiggle { animation: wiggle .6s ease-in-out infinite alternate; } @keyframes wiggle { from { transform: scaleY(.6); } to { transform: scaleY(1.25); } }
+  .a-dash { animation: dash 1.1s linear infinite; } @keyframes dash { from { transform: translateX(-40px); } to { transform: translateX(250px); } }
+  .a-crawl { animation: crawl 9s linear infinite; } @keyframes crawl { from { transform: translateX(-30px); } to { transform: translateX(230px); } }
+  .a-glow { animation: glow 1s ease-in-out infinite alternate; } @keyframes glow { from { opacity: .45; } to { opacity: 1; } }
+  .a-switch { animation: glow 1.4s ease-in-out infinite alternate; } .a-switch.off { animation-duration: 2.4s; }
+  .a-goup { animation: goup 2s ease-in-out infinite; } @keyframes goup { 0% { transform: translateY(0); opacity: 1; } 75% { transform: translateY(-110px); opacity: 1; } 100% { transform: translateY(-110px); opacity: 0; } }
+  .a-godown { animation: godown 2s ease-in infinite; } @keyframes godown { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(114px); } 80% { transform: translateY(104px); } 90% { transform: translateY(114px); opacity: 1; } 100% { transform: translateY(114px); opacity: 0; } }
+  .a-peek { animation: peek 1.8s ease-in-out infinite alternate; } @keyframes peek { from { transform: translateY(8px); } to { transform: translateY(-4px); } }
+  .a-shiver { animation: shiver .09s linear infinite alternate; } @keyframes shiver { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+  .a-squish { animation: squish 1.2s ease-in-out infinite alternate; transform-origin: 100px 176px; } @keyframes squish { from { transform: scaleY(.94); } to { transform: scaleY(1.02); } }
+  .a-buzz { animation: spin 1.8s linear infinite; }
+  .a-feather { animation: feather 3s ease-in-out infinite; } @keyframes feather { 0% { transform: translate(-20px, 0) rotate(-20deg); } 50% { transform: translate(20px, 30px) rotate(20deg); } 100% { transform: translate(-20px, 60px) rotate(-20deg); } }
+  .a-thud { animation: thud 1.6s ease-in infinite; } @keyframes thud { 0%, 60% { transform: translateY(-60px); } 80% { transform: translateY(0); } 88% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+  .a-spin.slow { animation-duration: 8s; } .a-sway.slowish { animation-duration: 2s; }
+</style>
+</head>
+<body>
+<main class="screen">
+  <div class="topbar">
+    <a class="round-btn" href="../" aria-label="Back to games">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1D2B4F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <h1><span class="zh">反义词</span></h1>
+    <span style="width:52px"></span>
+  </div>
+  <p class="voice-note" id="voiceNote"></p>
+  <div class="modes">
+    <button class="mode on" type="button" id="mLearn"><span class="zh">学一学</span>Learn</button>
+    <button class="mode" type="button" id="mGuess"><span class="zh">猜一猜</span>Guess</button>
+  </div>
+
+  <div class="pair" id="pair"></div>
+  <div class="talk" id="talk"></div>
+
+  <div class="choices" id="choices" hidden></div>
+  <div class="nav" id="nav">
+    <button class="navb prev" type="button" id="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="zh">上一对</span></button>
+    <button class="navb hear" type="button" id="hear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span class="zh">再听</span>Hear again</button>
+    <button class="navb next" type="button" id="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="zh">下一对</span></button>
+  </div>
+</main>
+
+<div class="start" id="startScreen">
+  <h2 class="zh">反义词</h2>
+  <p>Opposites: 大 and 小, 快 and 慢, 冷 and 热… watch each pair and learn the words.</p>
+  <p style="font-size:15px">学一学 Learn the pairs first, then play 猜一猜 Guess.</p>
+  <button class="big-btn" type="button" id="go">开始 Start</button>
+</div>
+
+<div class="start" id="roundDone" hidden>
+  <h2 class="zh">真棒！</h2>
+  <p id="roundText">8 of 8 right first time!</p>
+  <div class="done-stars" id="roundStars"></div>
+  <button class="big-btn" type="button" id="again">再玩 Play again</button>
+</div>
+
+<script src="../assets/sfx.js"></script>
+<script src="../assets/animals.js"></script>
+<script src="../assets/zh.js"></script>
+<script>
+(function () {
+  // ---------- the cartoon child ----------
+  // Hips at (0,0). Each limb is drawn hanging straight down from its joint, so
+  // "base" angles pose it and the animation class swings it around the joint.
+  var SKIN = '#F6C8A0';
+  function limb(x, y, base, cls, color, len, w, end, item, sleeve) {
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + (base || 0) + ')"><g class="' + (cls || '') + '">' +
+      '<line x1="0" y1="0" x2="0" y2="' + len + '" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>' +
+      (sleeve ? '<line x1="0" y1="0" x2="0" y2="9" stroke="' + sleeve + '" stroke-width="12" stroke-linecap="round"/>' : '') +
+      end + (item || '') + '</g></g>';
+  }
+  function kid(o) {
+    o = o || {};
+    var shirt = o.shirt || '#FF7A59', pants = o.pants || '#3B5BDB';
+    var eyes = o.eyes === 'happy'
+      ? '<path d="M-12 -22q4-7 8 0M4 -22q4-7 8 0" stroke="#2A2F45" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      : o.eyes === 'closed'
+      ? '<path d="M-12 -24q4 4 8 0M4 -24q4 4 8 0" stroke="#2A2F45" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : o.eyes === 'down'
+        ? '<circle cx="-8" cy="-21" r="3" fill="#2A2F45"/><circle cx="8" cy="-21" r="3" fill="#2A2F45"/>'
+        : '<circle cx="-8" cy="-24" r="3.2" fill="#2A2F45"/><circle cx="8" cy="-24" r="3.2" fill="#2A2F45"/><circle cx="-7" cy="-25.2" r="1" fill="#fff"/><circle cx="9" cy="-25.2" r="1" fill="#fff"/>';
+    var mouth = {
+      smile: '<path d="M-6 -13q6 6 12 0" stroke="#B8323A" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+      open: '<ellipse cx="0" cy="-12" rx="5" ry="4.5" fill="#B8323A"/>',
+      talk: '<g transform="translate(0 -12)"><g class="a-talk"><ellipse cx="0" cy="0" rx="5" ry="5" fill="#B8323A"/></g></g>',
+      teeth: '<rect x="-7" y="-15" width="14" height="7" rx="3.5" fill="#fff" stroke="#B8323A" stroke-width="2"/>',
+      o: '<circle cx="0" cy="-12" r="3" fill="#B8323A"/>',
+      sad: '<path d="M-6 -8q6-7 12 0" stroke="#B8323A" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    }[o.mouth || 'smile'];
+    var head = '<g transform="translate(0 -46)"><g class="' + (o.cHead || '') + '">' +
+      '<circle cx="0" cy="-22" r="23" fill="' + SKIN + '"/>' +
+      '<path d="M-23 -24c0-16 10-23 23-23s23 7 23 23c-6-6-14-9-22-9-6 0-10 3-12 6-3-2-8-1-12 3z" fill="' + (o.hair || '#3A2A20') + '"/>' +
+      eyes + '<circle cx="-14" cy="-15" r="3.5" fill="#F7A1A1" opacity=".7"/><circle cx="14" cy="-15" r="3.5" fill="#F7A1A1" opacity=".7"/>' + mouth +
+      (o.hat || '') + '</g></g>';
+    var hand = '<circle cx="0" cy="33" r="6" fill="' + SKIN + '"/>';
+    return '<g class="' + (o.cls || '') + '">' +
+      limb(-8, 0, o.gL, o.cGL, pants, 36, 11, '<ellipse cx="0" cy="40" rx="7" ry="5" fill="#2A2F45"/>') +
+      limb(8, 0, o.gR, o.cGR, pants, 36, 11, '<ellipse cx="0" cy="40" rx="7" ry="5" fill="#2A2F45"/>') +
+      '<rect x="-17" y="-48" width="34" height="52" rx="13" fill="' + shirt + '"/>' +
+      (o.overBody || '') + head +
+      limb(-15, -40, o.aL, o.cAL, SKIN, 30, 9, hand, o.iL, shirt) +
+      limb(15, -40, o.aR, o.cAR, SKIN, 30, 9, hand, o.iR, shirt) +
+      (o.front || '') + '</g>';
+  }
+  var at = function (x, y, inner, rot) { return '<g transform="translate(' + x + ' ' + y + ')' + (rot ? ' rotate(' + rot + ')' : '') + '">' + inner + '</g>'; };
+  var sky = function (c) { return '<rect width="300" height="220" fill="' + (c || '#DDF2FF') + '"/>'; };
+  var grass = '<rect y="186" width="300" height="34" fill="#8FD694"/><rect y="186" width="300" height="5" fill="#6CC17A"/>';
+  var cloudShape = '<g fill="#fff"><ellipse cx="0" cy="0" rx="22" ry="12"/><ellipse cx="18" cy="-6" rx="16" ry="12"/><ellipse cx="34" cy="2" rx="16" ry="10"/></g>';
+  var note = function (x, y, d, t) { return at(x, y, '<g class="a-note" style="animation-delay:' + d + 's"><text font-size="26" font-weight="900" fill="' + (t || '#8B5CF6') + '">♪</text></g>'); };
+  var bubble = function (x, y, d, r) { return at(x, y, '<g class="a-bub" style="animation-delay:' + d + 's"><circle r="' + (r || 5) + '" fill="#fff" stroke="#9FD3F5" stroke-width="1.5" opacity=".9"/></g>'); };
+
+  var tree = function (x, y, k) { return at(x, y, '<g transform="scale(' + (k || 1) + ')"><rect x="-8" y="-60" width="16" height="60" fill="#A06A3A"/><circle cx="0" cy="-74" r="30" fill="#5DB06C"/><circle cx="-20" cy="-58" r="18" fill="#6CC17A"/><circle cx="20" cy="-58" r="18" fill="#6CC17A"/></g>'); };
+  var flower = function (x, y, c, cls) { return at(x, y, '<g class="' + (cls || '') + '"><path d="M0 0v-26" stroke="#2FA86B" stroke-width="4"/><ellipse cx="-7" cy="-12" rx="6" ry="3" fill="#2FA86B"/>' +
+    [0, 72, 144, 216, 288].map(function (r) { return '<ellipse cx="0" cy="-36" rx="5" ry="8" fill="' + c + '" transform="rotate(' + r + ' 0 -30)"/>'; }).join('') + '<circle cx="0" cy="-30" r="5" fill="#FFD23F"/></g>'); };
+
+
+  var tree = function (x, y, k) { return at(x, y, '<g transform="scale(' + (k || 1) + ')"><rect x="-8" y="-60" width="16" height="60" fill="#A06A3A"/><circle cx="0" cy="-74" r="30" fill="#5DB06C"/><circle cx="-20" cy="-58" r="18" fill="#6CC17A"/><circle cx="20" cy="-58" r="18" fill="#6CC17A"/></g>'); };
+  // a cartoon animal from animals.js, placed in a box (stretch=true lets it be squashed or stretched)
+  var ani = function (kind, x, y, w, h, mood, cls, stretch) {
+    return '<g class="' + (cls || '') + '">' + PC.animal(kind, mood || 'happy').replace('<svg', '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' + (stretch ? ' preserveAspectRatio="none"' : '')) + '</g>';
+  };
+  var bg = function (c) { return '<rect width="200" height="200" fill="' + c + '"/>'; };
+  var ground = function (c) { return '<rect y="172" width="200" height="28" fill="' + (c || '#8FD694') + '"/>'; };
+  var small = function (x, y, o, k) { return at(x, y, '<g transform="scale(' + (k || .8) + ')">' + kid(o) + '</g>'); };
+  var balloon = function (rx, ry) { return '<path d="M0 ' + ry + 'q-6 ' + (ry * .6) + ' 4 ' + (ry * 1.2) + '" stroke="#8A9BB8" stroke-width="2" fill="none"/><ellipse rx="' + rx + '" ry="' + ry + '" fill="#E5484D"/><ellipse cx="' + (-rx * .35) + '" cy="' + (-ry * .4) + '" rx="' + (rx * .2) + '" ry="' + (ry * .28) + '" fill="#fff" opacity=".45"/><path d="M-5 ' + (ry - 2) + 'h10l-5 7z" fill="#B8323A"/>'; };
+  var snake = function (len) {
+    var d = 'M0 0'; for (var x = 0; x < len; x += 20) d += 'q5 -14 10 0t10 0';
+    return '<g class="a-wiggle"><path d="' + d + '" stroke="#5FD394" stroke-width="12" fill="none" stroke-linecap="round"/></g><g transform="translate(' + len + ' 0)"><ellipse cx="6" cy="0" rx="12" ry="9" fill="#2FA86B"/><circle cx="9" cy="-3" r="2.5" fill="#fff"/><circle cx="9.5" cy="-3" r="1.2" fill="#1D2B4F"/><path d="M18 1l7 -2M18 1l7 3" stroke="#E5484D" stroke-width="1.5" class="a-blink"/></g>';
+  };
+  var appleTree = function (n) {
+    var spots = [[-30, -96], [0, -108], [30, -96], [-40, -72], [-12, -80], [16, -78], [42, -70], [-24, -56], [6, -56], [32, -50]];
+    var a = ''; for (var i = 0; i < n; i++) a += '<circle cx="' + spots[i][0] + '" cy="' + spots[i][1] + '" r="8" fill="#E5484D"/>';
+    return at(100, 176, '<rect x="-9" y="-50" width="18" height="50" fill="#A06A3A"/><g class="a-sway slowish"><circle cx="0" cy="-80" r="50" fill="#5DB06C"/>' + a + '</g>');
+  };
+  var rabbit = '<ellipse cx="0" cy="0" rx="20" ry="13" fill="#fff" stroke="#E3E8F0" stroke-width="2"/><circle cx="18" cy="-10" r="10" fill="#fff" stroke="#E3E8F0" stroke-width="2"/><ellipse cx="16" cy="-28" rx="4" ry="12" fill="#fff" stroke="#E3E8F0" stroke-width="2"/><ellipse cx="23" cy="-27" rx="4" ry="12" fill="#fff" stroke="#E3E8F0" stroke-width="2"/><circle cx="22" cy="-11" r="2" fill="#1D2B4F"/><circle cx="-20" cy="-2" r="5" fill="#fff" stroke="#E3E8F0"/>';
+  var turtle = '<path d="M-22 4a22 18 0 0 1 44 0z" fill="#2FA86B" stroke="#22804F" stroke-width="3"/><path d="M-10 -8l10 6 10-6M0 -2v6" stroke="#22804F" stroke-width="2" fill="none"/><circle cx="28" cy="0" r="8" fill="#8FD694"/><circle cx="31" cy="-2" r="1.8" fill="#1D2B4F"/><rect x="-16" y="3" width="8" height="8" rx="3" fill="#8FD694"/><rect x="8" y="3" width="8" height="8" rx="3" fill="#8FD694"/>';
+  var bulb = function (on) {
+    return (on ? '<g class="a-glow"><circle cx="100" cy="86" r="62" fill="#FFF3B0" opacity=".6"/><path d="M100 10v14M40 86h14M146 86h14M57 43l10 10M143 43l-10 10" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></g>' : '') +
+      '<path d="M100 44a36 36 0 0 1 22 64v14h-44v-14a36 36 0 0 1 22-64z" fill="' + (on ? '#FFD23F' : '#C9D1DC') + '" stroke="' + (on ? '#F5A623' : '#8A9BB8') + '" stroke-width="3"/>' +
+      '<rect x="80" y="124" width="40" height="18" rx="4" fill="#8A9BB8"/><path d="M92 104q8-16 16 0" stroke="' + (on ? '#F28C28' : '#8A9BB8') + '" stroke-width="3" fill="none"/>' +
+      at(100, 166, '<g class="a-switch' + (on ? '' : ' off') + '"><rect x="-16" y="-12" width="32" height="24" rx="12" fill="' + (on ? '#2FA86B' : '#AEB7C6') + '"/><circle cx="' + (on ? 6 : -6) + '" cy="0" r="9" fill="#fff"/></g>');
+  };
+  var ball = function (up) {
+    return bg('#E6F6FF') + ground() + at(100, up ? 150 : 40, '<g class="' + (up ? 'a-goup' : 'a-godown') + '"><circle r="18" fill="#F28C28"/><path d="M-18 0h36M0 -18v36" stroke="#C46A12" stroke-width="2"/></g>') +
+      at(170, 100, '<path d="' + (up ? 'M0 30v-56M-12 -14l12-14 12 14' : 'M0 -30v56M-12 14l12 14 12-14') + '" stroke="#2F6FED" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>');
+  };
+  var box = function (front) { return front ? '<path d="M50 120h100v52h-100z" fill="#E0A96D" stroke="#A06A3A" stroke-width="3"/><path d="M50 120l-16-18M150 120l16-18" stroke="#A06A3A" stroke-width="4"/>' : '<path d="M50 120h100l-10-14h-80z" fill="#C98B56"/>'; };
+  var car = '<rect x="-34" y="-20" width="68" height="22" rx="8" fill="#E5484D"/><path d="M-20 -20l8-14h24l10 14z" fill="#E5484D"/><path d="M-14 -21l6-10h8v10zM4 -21v-10h7l7 10z" fill="#BFE3F7"/><circle cx="-18" cy="4" r="8" fill="#2A2F45"/><circle cx="18" cy="4" r="8" fill="#2A2F45"/>';
+  var plate = '<ellipse cx="100" cy="130" rx="74" ry="26" fill="#fff" stroke="#C9D7E4" stroke-width="3"/><ellipse cx="100" cy="128" rx="48" ry="15" fill="none" stroke="#E3EDF7" stroke-width="3"/>';
+  var glass = function (full) {
+    return '<path d="M64 40h72l-10 136h-52z" fill="#F4FAFF" stroke="#9FB5CC" stroke-width="4" stroke-linejoin="round"/>' +
+      (full ? '<path d="M67 56h66l-8 117h-50z" fill="#7CC6F2" opacity=".85"/><path d="M67 56q16 6 33 0t33 0" stroke="#fff" stroke-width="3" fill="none"/>' +
+        [86, 100, 114].map(function (x, i) { return at(x, 160, '<g class="a-bub" style="animation-delay:' + (i * .5) + 's"><circle r="3" fill="#fff" opacity=".8"/></g>'); }).join('') : '');
+  };
+
+  // ---------- the pairs ----------
+  // each word: hz, py, en, and a scene (200 × 200)
+  var PAIRS = [
+    [{ hz: '大', py: 'dà', en: 'big', s: function () { return bg('#FFF4D6') + at(100, 84, '<g class="a-float">' + balloon(50, 56) + '</g>'); } },
+     { hz: '小', py: 'xiǎo', en: 'small', s: function () { return bg('#FFF4D6') + at(100, 120, '<g class="a-float">' + balloon(16, 18) + '</g>'); } }],
+    [{ hz: '高', py: 'gāo', en: 'tall', s: function () { var w = ''; for (var r = 0; r < 6; r++) for (var c = 0; c < 3; c++) w += '<rect x="' + (78 + c * 16) + '" y="' + (32 + r * 22) + '" width="10" height="12" fill="#FFF3B0"' + ((r + c) % 3 === 0 ? ' class="a-blink" style="animation-delay:' + (r * .2) + 's"' : '') + '/>'; return bg('#DDF2FF') + at(0, 30, '<g class="a-cloud">' + cloudShape + '</g>') + '<rect x="70" y="20" width="60" height="156" fill="#5B8DEF"/>' + w + ground(); } },
+     { hz: '矮', py: 'ǎi', en: 'short', s: function () { return bg('#DDF2FF') + at(0, 30, '<g class="a-cloud">' + cloudShape + '</g>') + '<path d="M54 128l46-34 46 34z" fill="#E5484D"/><rect x="62" y="126" width="76" height="50" fill="#FFB020"/><rect x="92" y="146" width="16" height="30" fill="#A06A3A"/><rect x="70" y="136" width="14" height="12" fill="#FFF3B0" class="a-blink"/>' + ground(); } }],
+    [{ hz: '长', py: 'cháng', en: 'long', s: function () { return bg('#F1F7EC') + ground() + at(14, 140, snake(160)); } },
+     { hz: '短', py: 'duǎn', en: 'short', s: function () { return bg('#F1F7EC') + ground() + at(72, 140, snake(40)); } }],
+    [{ hz: '多', py: 'duō', en: 'many', s: function () { return bg('#E9F6FF') + ground() + appleTree(10); } },
+     { hz: '少', py: 'shǎo', en: 'few', s: function () { return bg('#E9F6FF') + ground() + appleTree(2); } }],
+    [{ hz: '快', py: 'kuài', en: 'fast', s: function () { return bg('#FFF4D6') + ground() + at(0, 156, '<g class="a-dash"><path d="M-50 -8h26M-56 2h30M-48 12h22" stroke="#C9D1DC" stroke-width="3" stroke-linecap="round"/>' + rabbit + '</g>'); } },
+     { hz: '慢', py: 'màn', en: 'slow', s: function () { return bg('#FFF4D6') + ground() + at(0, 162, '<g class="a-crawl">' + turtle + '</g>'); } }],
+    [{ hz: '开', py: 'kāi', en: 'on', s: function () { return bg('#FFF8E6') + bulb(true); } },
+     { hz: '关', py: 'guān', en: 'off', s: function () { return bg('#3A3F55') + bulb(false); } }],
+    [{ hz: '上', py: 'shàng', en: 'up', s: function () { return ball(true); } },
+     { hz: '下', py: 'xià', en: 'down', s: function () { return ball(false); } }],
+    [{ hz: '里', py: 'lǐ', en: 'inside', s: function () { return bg('#F3ECFF') + '<rect y="172" width="200" height="28" fill="#E2D3F5"/>' + box(false) + ani('cat', 66, 66, 68, 68, 'happy', 'a-peek') + box(true); } },
+     { hz: '外', py: 'wài', en: 'outside', s: function () { return bg('#F3ECFF') + '<rect y="172" width="200" height="28" fill="#E2D3F5"/>' + '<g transform="translate(40 0)">' + box(false) + box(true) + '</g>' + ani('cat', 4, 104, 70, 70, 'happy', 'a-bob slow'); } }],
+    [{ hz: '冷', py: 'lěng', en: 'cold', s: function () { return bg('#DCE8F5') + '<rect y="172" width="200" height="28" fill="#fff"/>' + [20, 60, 100, 140, 180].map(function (x, i) { return at(x, 0, '<g class="a-snow" style="animation-delay:' + (i * .6) + 's"><circle r="3" fill="#fff"/></g>'); }).join('') + small(100, 130, { cls: 'a-shiver', aL: -60, aR: 60, shirt: '#2F9BEA', mouth: 'o', hat: '<path d="M-22 -36q22-26 44 0z" fill="#E5484D"/><circle cx="0" cy="-50" r="5" fill="#fff"/>' }); } },
+     { hz: '热', py: 'rè', en: 'hot', s: function () { return bg('#FFE3C2') + at(170, 30, '<g class="a-spin slow"><circle r="16" fill="#FFB020"/><path d="M0 -28v8M0 20v8M-28 0h8M20 0h8M-20 -20l6 6M14 14l6 6M20 -20l-6 6M-14 14l-6 6" stroke="#FFB020" stroke-width="4" stroke-linecap="round"/></g>') + ground('#F2D7A6') + small(90, 130, { aR: -150, cAR: 'a-wave', shirt: '#FF7A59', mouth: 'open' }) + [-12, 12].map(function (x, i) { return at(90 + x, 72, '<g class="a-drop" style="animation-delay:' + (i * .4) + 's"><ellipse rx="2.5" ry="4" fill="#4FB3F0"/></g>'); }).join(''); } }],
+    [{ hz: '哭', py: 'kū', en: 'cry', s: function () { return bg('#DCE4F0') + ground('#B8C9DB') + small(100, 130, { aL: -150, aR: 150, mouth: 'sad', eyes: 'closed', shirt: '#7CC6F2' }, .9) + [[-9, 0], [9, .5], [-9, 1], [9, 1.5]].map(function (t) { return at(100 + t[0], 66, '<g class="a-tear" style="animation-delay:' + t[1] + 's"><ellipse rx="3" ry="5" fill="#4FB3F0"/></g>'); }).join(''); } },
+     { hz: '笑', py: 'xiào', en: 'laugh', s: function () { return bg('#FFF4D6') + ground() + at(100, 130, '<g class="a-bob">' + '<g transform="scale(.9)">' + kid({ aL: 30, aR: -30, cAL: 'a-wave', cAR: 'a-wave rev', mouth: 'open', eyes: 'happy', shirt: '#FFD23F' }) + '</g></g>') + at(126, 44, '<g class="a-note"><text font-size="18" font-weight="900" fill="#F28C28" font-family="Noto Sans SC, sans-serif">哈哈</text></g>'); } }],
+    [{ hz: '胖', py: 'pàng', en: 'fat', s: function () { return bg('#FFEFF6') + '<rect y="172" width="200" height="28" fill="#F7D6E6"/>' + ani('cat', 16, 66, 168, 110, 'happy', 'a-squish', true); } },
+     { hz: '瘦', py: 'shòu', en: 'thin', s: function () { return bg('#FFEFF6') + '<rect y="172" width="200" height="28" fill="#F7D6E6"/>' + ani('cat', 74, 26, 52, 150, 'happy', 'a-sway', true); } }],
+    [{ hz: '远', py: 'yuǎn', en: 'far', s: function () { return bg('#DDF2FF') + '<rect y="80" width="200" height="120" fill="#8FD694"/><path d="M92 80h16l60 120h-136z" fill="#8A9BB8"/><path d="M100 86v10M100 110v14M100 140v20M100 176v20" stroke="#fff" stroke-width="3"/>' + at(100, 92, '<g transform="scale(.28)"><g class="a-bob">' + car + '</g></g>') + tree(30, 86, .3) + tree(170, 86, .3); } },
+     { hz: '近', py: 'jìn', en: 'near', s: function () { return bg('#DDF2FF') + '<rect y="80" width="200" height="120" fill="#8FD694"/><path d="M92 80h16l60 120h-136z" fill="#8A9BB8"/>' + at(100, 176, '<g transform="scale(1.5)"><g class="a-bob">' + car + '</g></g>') + tree(30, 86, .3) + tree(170, 86, .3); } }],
+    [{ hz: '干净', py: 'gān jìng', en: 'clean', s: function () { return bg('#E6F6FF') + plate + [[60, 100, 0], [140, 112, .4], [110, 140, .8]].map(function (p) { return at(p[0], p[1], '<g class="a-blink" style="animation-delay:' + p[2] + 's"><path d="M0 -9v18M-9 0h18" stroke="#FFD23F" stroke-width="3.5" stroke-linecap="round"/></g>'); }).join(''); } },
+     { hz: '脏', py: 'zāng', en: 'dirty', s: function () { return bg('#F1ECE4') + plate + '<g fill="#8A5A2E"><ellipse cx="84" cy="128" rx="14" ry="6"/><ellipse cx="116" cy="134" rx="10" ry="5"/><circle cx="104" cy="122" r="5"/></g>' + [0, 1].map(function (i) { return at(100, 100, '<g class="a-buzz" style="animation-delay:' + (i * -.9) + 's"><g transform="translate(34 0)"><circle r="4" fill="#2A2F45"/><ellipse cx="-3" cy="-5" rx="4" ry="2.5" fill="#fff" opacity=".8"/><ellipse cx="3" cy="-5" rx="4" ry="2.5" fill="#fff" opacity=".8"/></g></g>'); }).join(''); } }],
+    [{ hz: '白天', py: 'bái tiān', en: 'day', s: function () { return bg('#9FD8FF') + at(150, 50, '<g class="a-spin slow"><circle r="22" fill="#FFD23F"/><path d="M0 -36v8M0 28v8M-36 0h8M28 0h8M-26 -26l6 6M20 20l6 6M26 -26l-6 6M-20 20l-6 6" stroke="#FFD23F" stroke-width="4" stroke-linecap="round"/></g>') + at(0, 100, '<g class="a-cloud">' + cloudShape + '</g>') + ground(); } },
+     { hz: '黑夜', py: 'hēi yè', en: 'night', s: function () { return bg('#1B2350') + '<path d="M150 30a24 24 0 1 0 14 40 19 19 0 1 1-14-40z" fill="#FFD23F"/>' + [[30, 40, 0], [70, 24, .3], [110, 60, .6], [40, 100, .9], [170, 110, .2]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.5" fill="#fff" class="a-blink" style="animation-delay:' + p[2] + 's"/>'; }).join('') + ground('#2E5E3E'); } }],
+    [{ hz: '满', py: 'mǎn', en: 'full', s: function () { return bg('#EAF4FF') + glass(true); } },
+     { hz: '空', py: 'kōng', en: 'empty', s: function () { return bg('#EAF4FF') + glass(false) + at(150, 50, '<g class="a-float"><text font-size="30" font-weight="900" fill="#AEB7C6" font-family="Baloo 2, sans-serif">?</text></g>'); } }],
+    [{ hz: '轻', py: 'qīng', en: 'light', s: function () { return bg('#F3ECFF') + at(100, 30, '<g class="a-feather"><path d="M0 0q24 30 0 80q-24-50 0-80z" fill="#fff" stroke="#C9B8F0" stroke-width="2"/><path d="M0 4v86" stroke="#8B5CF6" stroke-width="2"/></g>') + '<rect y="172" width="200" height="28" fill="#E2D3F5"/>'; } },
+     { hz: '重', py: 'zhòng', en: 'heavy', s: function () { return bg('#F3ECFF') + '<rect y="172" width="200" height="28" fill="#E2D3F5"/>' + at(100, 172, '<g class="a-thud"><path d="M-52 0q-6-46 30-58 34-12 60 8 26 22 14 50z" fill="#8A9BB8" stroke="#66789A" stroke-width="3"/><path d="M-20 -40l10 12-6 10M18 -46l-6 14" stroke="#66789A" stroke-width="2" fill="none"/></g>') + '<path d="M40 182l-14 8M160 182l14 8M30 172l-16-2M170 172l16-2" stroke="#8B5CF6" stroke-width="3" stroke-linecap="round" class="a-blink"/>'; } }]
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var say = function (t, o) { PC.zh.say(t, o); };
+  var play = function (n) { try { PC.sfx && PC.sfx[n] && PC.sfx[n](); } catch (e) {} };
+  var STAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,6 62,37 95,37 68,57 78,90 50,70 22,90 32,57 5,37 38,37" fill="#FFD23F" stroke="#F5A623" stroke-width="4" stroke-linejoin="round"/></svg>';
+  var ROUND = 8;
+  var mode = 'learn', li = 0, run = 0, round = [], ri = 0, stars = 0, q = null, tries = 0;
+
+  function stop() { run++; try { speechSynthesis.cancel(); } catch (e) {} }
+  function sayChain(list, my, each, done) {
+    var n = 0;
+    (function next() {
+      if (my !== run) return;
+      if (n >= list.length) { done && done(); return; }
+      var t = list[n], fired = false;
+      each && each(n);
+      var go = function () { if (fired || my !== run) return; fired = true; n++; setTimeout(next, t.gap || 300); };
+      say(t.text, { rate: t.rate || 0.75, onend: go });
+      setTimeout(go, 1000 + 600 * Array.from(t.text).length);
+    })();
+  }
+  var sentence = function (a, b) { return a.hz + '的反义词是' + b.hz + '。'; };
+  var scene = function (w) { return '<svg class="scene" viewBox="0 0 200 200" role="img" aria-label="' + w.en + '">' + w.s() + '</svg>'; };
+  function panel(w, side, opts) {
+    opts = opts || {};
+    var pic = opts.hidePic ? '<div class="mystery">?</div>' : scene(w);
+    var word = opts.hideWord ? '<span class="wpy">&nbsp;</span><span class="whz q">?</span>' : '<span class="wpy">' + w.py + '</span><span class="whz zh">' + w.hz + '</span>';
+    return '<button class="panel ' + side + '" type="button" data-hz="' + w.hz + '">' + pic + '<span class="word">' + word + '</span></button>';
+  }
+  function lineHtml(a, b) {
+    return '<div class="line zh"><span class="py">' + a.py + ' de fǎn yì cí shì ' + b.py + '</span><span class="a">' + a.hz + '</span>的反义词是<span class="b">' + b.hz + '</span></div>';
+  }
+  function glow(hz) { [].forEach.call($('pair').querySelectorAll('.panel'), function (p) { p.classList.toggle('say', p.dataset.hz === hz); }); }
+
+  // A slowly twice, B slowly twice, then "A 的反义词是 B"
+  function teach(a, b, my, done) {
+    sayChain([{ text: a.hz, rate: 0.55, gap: 600 }, { text: a.hz, rate: 0.55, gap: 800 }, { text: b.hz, rate: 0.55, gap: 600 }, { text: b.hz, rate: 0.55, gap: 800 }, { text: sentence(a, b), rate: 0.75 }], my,
+      function (n) { glow(n < 2 ? a.hz : n < 4 ? b.hz : ''); }, function () { glow(''); done && done(); });
+  }
+
+  // ---- 学一学 Learn ----
+  function learn(i) {
+    stop(); var my = run; mode = 'learn'; li = (i + PAIRS.length) % PAIRS.length;
+    var a = PAIRS[li][0], b = PAIRS[li][1];
+    setMode();
+    $('pair').innerHTML = panel(a, 'a') + panel(b, 'b') + '<div class="vs">VS</div>';
+    $('talk').innerHTML = lineHtml(a, b) + '<div class="count">' + (li + 1) + ' / ' + PAIRS.length + '</div>';
+    setTimeout(function () { if (my === run) teach(a, b, my); }, 400);
+  }
+  $('prev').addEventListener('click', function () { learn(li - 1); });
+  $('next').addEventListener('click', function () { learn(li + 1); });
+  $('hear').addEventListener('click', function () { stop(); teach(PAIRS[li][0], PAIRS[li][1], run); });
+
+  // ---- 猜一猜 Guess ----
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function startRound() {
+    stop(); mode = 'guess'; stars = 0; ri = 0;
+    // each question: a pair, which word is asked about, and the kind of question
+    round = shuffle(PAIRS).slice(0, ROUND).map(function (p, n) {
+      var flip = Math.random() < .5;
+      return { a: flip ? p[1] : p[0], b: flip ? p[0] : p[1], kind: n % 2 ? 'opp' : 'pick', aLeft: Math.random() < .5 };
+    });
+    $('roundDone').hidden = true;
+    ask();
+  }
+  function countHtml() { return '<div class="count">' + STAR + stars + ' / ' + ROUND + '</div>'; }
+  function ask() {
+    stop(); var my = run; tries = 0; q = round[ri]; setMode();
+    if (q.kind === 'pick') {
+      // both scenes, no words: which one is A?
+      $('pair').innerHTML = (q.aLeft ? panel(q.a, 'a', { hideWord: true }) + panel(q.b, 'b', { hideWord: true }) : panel(q.b, 'b', { hideWord: true }) + panel(q.a, 'a', { hideWord: true }));
+      $('talk').innerHTML = '<div class="line zh"><span class="py">nǎ ge shì ' + q.a.py + '?</span>哪个是<span class="a">' + q.a.hz + '</span>？</div>' + countHtml();
+      $('choices').hidden = true;
+      setTimeout(function () { if (my === run) say('哪个是' + q.a.hz + '？', { rate: 0.7 }); }, 400);
+    } else {
+      // A shown; pick its opposite from three words
+      $('pair').innerHTML = panel(q.a, 'a') + panel(q.b, 'b', { hidePic: true, hideWord: true });
+      $('talk').innerHTML = '<div class="line zh"><span class="py">' + q.a.py + ' de fǎn yì cí shì shén me?</span><span class="a">' + q.a.hz + '</span>的反义词是什么？</div>' + countHtml();
+      var others = shuffle(PAIRS.filter(function (p) { return p.indexOf(q.a) < 0; })).slice(0, 2).map(function (p) { return p[Math.random() < .5 ? 0 : 1]; });
+      var ch = shuffle([q.b].concat(others));
+      $('choices').innerHTML = ch.map(function (w) { return '<button class="choice" type="button" data-hz="' + w.hz + '"><span class="py">' + w.py + '</span><span class="zh">' + w.hz + '</span></button>'; }).join('');
+      $('choices').hidden = false;
+      setTimeout(function () { if (my === run) say(q.a.hz + '的反义词是什么？', { rate: 0.7 }); }, 400);
+    }
+  }
+  function right(el) {
+    stop(); var my = run;
+    el.classList.add('right'); play('tada');
+    if (tries === 0) stars++;
+    // show both words and pictures, then teach the pair again
+    var aLeft = q.kind === 'opp' ? true : q.aLeft;
+    $('pair').innerHTML = (aLeft ? panel(q.a, 'a') + panel(q.b, 'b') : panel(q.b, 'b') + panel(q.a, 'a'));
+    $('talk').innerHTML = lineHtml(q.a, q.b) + countHtml();
+    [].forEach.call($('choices').children, function (c) { c.disabled = true; if (c.dataset.hz === q.b.hz) c.classList.add('right'); });
+    sayChain([{ text: '对！', rate: 0.9, gap: 300 }, { text: q.a.hz, rate: 0.55, gap: 600 }, { text: q.b.hz, rate: 0.55, gap: 600 }, { text: sentence(q.a, q.b), rate: 0.75 }], my,
+      function (n) { glow(n === 1 ? q.a.hz : n === 2 ? q.b.hz : ''); },
+      function () { glow(''); setTimeout(function () { if (my !== run) return; ri++; if (ri >= ROUND) roundDone(); else ask(); }, 900); });
+  }
+  function wrong(el) {
+    tries++; el.classList.add('wrong'); el.disabled = true; play('boing');
+    say('不对，再试试！', { rate: 0.85 });
+  }
+  $('pair').addEventListener('click', function (ev) {
+    var p = ev.target.closest('.panel'); if (!p || p.disabled) return;
+    var hz = p.dataset.hz;
+    if (mode === 'learn') { stop(); glow(hz); say(hz, { rate: 0.55 }); return; }
+    if (q.kind !== 'pick' || p.classList.contains('right')) return;
+    if (hz === q.a.hz) right(p); else wrong(p);
+  });
+  $('choices').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.choice'); if (!b || b.disabled || mode !== 'guess') return;
+    if (b.dataset.hz === q.b.hz) right(b); else wrong(b);
+  });
+  function roundDone() {
+    stop();
+    $('roundText').textContent = stars + ' of ' + ROUND + ' right first time!';
+    var s = ''; for (var i = 0; i < ROUND; i++) s += '<span style="opacity:' + (i < stars ? 1 : .2) + '">' + STAR + '</span>';
+    $('roundStars').innerHTML = s;
+    $('roundDone').hidden = false; play('tada'); say('真棒！');
+  }
+  $('again').addEventListener('click', startRound);
+
+  function setMode() {
+    $('mLearn').classList.toggle('on', mode === 'learn'); $('mGuess').classList.toggle('on', mode === 'guess');
+    $('nav').hidden = mode !== 'learn'; if (mode === 'learn') $('choices').hidden = true;
+  }
+  $('mLearn').addEventListener('click', function () { learn(li); });
+  $('mGuess').addEventListener('click', startRound);
+  $('go').addEventListener('click', function () {
+    try { PC.sfx && PC.sfx.unlock(); } catch (e) {}
+    $('startScreen').hidden = true; learn(0);
+  });
+  $('pair').innerHTML = panel(PAIRS[0][0], 'a') + panel(PAIRS[0][1], 'b') + '<div class="vs">VS</div>';
+  PC.zh.voiceNotice($('voiceNote'));
+
+  // for the automatic tests
+  window.__opp = {
+    PAIRS: PAIRS, get mode() { return mode; }, get li() { return li; }, get q() { return q; }, get ri() { return ri; }, get stars() { return stars; }, get round() { return round; },
+    learn: learn, startRound: startRound
+  };
+})();
+</script>
+<script src="../assets/fullscreen.js"></script>
+<script src="../assets/sw-register.js"></script>
+</body>
+</html>
